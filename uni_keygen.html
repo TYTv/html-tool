@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNI KEYGEN — E-Faner Key Generator</title>
+    <style>
+        /* ==========================================================================
+           E-Faner Tech Co., Ltd. (e-faner.com) Clean EV Charging Corporate Design
+           ========================================================================== */
+        :root {
+            --bg-canvas: #f4f7f9;
+            --bg-card: #ffffff;
+            --bg-subtle: #f8fafc;
+            --bg-input: #ffffff;
+            --bg-output: #f1f5f9;
+            --border-card: #e2e8f0;
+            --border-input: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+
+            /* E-Faner Emerald / Green & EV Sky / Teal Accents */
+            --efaner-green: #009944;
+            --efaner-green-hover: #007a36;
+            --efaner-green-soft: #ecfdf3;
+            --efaner-green-border: #a7f3d0;
+            --ev-teal: #0d9488;
+            --ev-sky: #0284c7;
+            --ev-sky-soft: #f0f9ff;
+            --ev-sky-border: #bae6fd;
+
+            --status-warn-bg: #fffbeb;
+            --status-warn-text: #b45309;
+            --status-warn-border: #fde68a;
+            --status-err-bg: #fef2f2;
+            --status-err-text: #b91c1c;
+            --status-err-border: #fecaca;
+
+            --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+            --shadow-btn: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-canvas);
+            background-image:
+                radial-gradient(circle at 14% 8%, rgba(0, 153, 68, 0.06) 0%, transparent 42%),
+                radial-gradient(circle at 86% 88%, rgba(2, 132, 199, 0.05) 0%, transparent 42%),
+                linear-gradient(to right, rgba(203, 213, 225, 0.28) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(203, 213, 225, 0.28) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            padding: 1.5rem 1rem 3rem;
+        }
+
+        /* Top E-Faner Corporate Accent Strip */
+        .top-accent-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--efaner-green) 0%, var(--ev-teal) 55%, var(--ev-sky) 100%);
+            z-index: 40;
+        }
+
+        .container {
+            max-width: 840px;
+            margin: 0.5rem auto 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        /* Header Bar */
+        .header {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 16px;
+            padding: 1.15rem 1.4rem;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        /* Cards */
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 16px;
+            padding: 1.4rem;
+            box-shadow: var(--shadow-card);
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .field-group + .field-group {
+            margin-top: 1.35rem;
+            padding-top: 1.35rem;
+            border-top: 1px solid var(--border-card);
+        }
+
+        .field-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .field-label-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .field-label {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.01em;
+        }
+
+        .field-spec-badge {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 0.16rem 0.55rem;
+            border-radius: 999px;
+            background-color: var(--bg-subtle);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-card);
+        }
+
+        .field-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.38rem;
+            font-family: var(--font-sans);
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 0.48rem 0.85rem;
+            border-radius: 10px;
+            border: 1px solid var(--border-input);
+            background-color: #ffffff;
+            color: var(--text-primary);
+            box-shadow: var(--shadow-btn);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .btn:hover {
+            background-color: var(--bg-subtle);
+            border-color: #94a3b8;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-efaner {
+            background-color: var(--efaner-green);
+            border-color: var(--efaner-green);
+            color: #ffffff;
+        }
+
+        .btn-efaner:hover {
+            background-color: var(--efaner-green-hover);
+            border-color: var(--efaner-green-hover);
+            color: #ffffff;
+        }
+
+        .btn-soft-green {
+            background-color: var(--efaner-green-soft);
+            border-color: var(--efaner-green-border);
+            color: var(--efaner-green-hover);
+        }
+
+        .btn-soft-green:hover {
+            background-color: #d1fae5;
+            border-color: #6ee7b7;
+        }
+
+        /* Inputs */
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .text-input {
+            width: 100%;
+            font-family: var(--font-mono);
+            font-size: 0.98rem;
+            font-weight: 500;
+            background-color: var(--bg-input);
+            color: var(--text-primary);
+            border: 1.5px solid var(--border-input);
+            border-radius: 12px;
+            padding: 0.78rem 1rem;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .text-input.with-uuid-controls {
+            padding-right: 13.25rem;
+        }
+
+        .text-input.with-sn-controls {
+            padding-right: 9.25rem;
+        }
+
+        .text-input:focus {
+            border-color: var(--efaner-green);
+            box-shadow: 0 0 0 3px rgba(0, 153, 68, 0.14);
+        }
+
+        .input-adornments {
+            position: absolute;
+            right: 0.55rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .counter-badge {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-card);
+            border-radius: 8px;
+            padding: 0.28rem 0.55rem;
+            white-space: nowrap;
+        }
+
+        .hold-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.32rem;
+            font-family: var(--font-sans);
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.38rem 0.68rem;
+            border-radius: 8px;
+            border: 1px solid var(--efaner-green-border);
+            background-color: var(--efaner-green-soft);
+            color: var(--efaner-green-hover);
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            transition: all 0.12s ease;
+        }
+
+        .hold-btn:hover {
+            background-color: #d1fae5;
+        }
+
+        .hold-btn.active {
+            background-color: var(--efaner-green);
+            border-color: var(--efaner-green);
+            color: #ffffff;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 1.5rem;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.24rem 0.65rem;
+            border-radius: 8px;
+        }
+
+        .status-valid {
+            background-color: var(--efaner-green-soft);
+            color: var(--efaner-green-hover);
+            border: 1px solid var(--efaner-green-border);
+        }
+
+        .status-warn {
+            background-color: var(--status-warn-bg);
+            color: var(--status-warn-text);
+            border: 1px solid var(--status-warn-border);
+        }
+
+        .status-error {
+            background-color: var(--status-err-bg);
+            color: var(--status-err-text);
+            border: 1px solid var(--status-err-border);
+        }
+
+        /* Output Grid */
+        .output-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.35fr;
+            gap: 1.15rem;
+        }
+
+        @media (max-width: 720px) {
+            .output-grid {
+                grid-template-columns: 1fr;
+            }
+            .text-input.with-uuid-controls,
+            .text-input.with-sn-controls {
+                padding-right: 0.85rem;
+            }
+            .input-wrapper.stack-mobile {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0.5rem;
+            }
+            .input-wrapper.stack-mobile .input-adornments {
+                position: static;
+                justify-content: flex-end;
+            }
+        }
+
+        .output-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 16px;
+            padding: 1.25rem 1.35rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.9rem;
+            box-shadow: var(--shadow-card);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .output-card.card-simple::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: var(--efaner-green);
+        }
+
+        .output-card.card-default::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: var(--ev-sky);
+        }
+
+        .output-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .output-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .output-title {
+            font-family: var(--font-mono);
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .pill-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.18rem 0.58rem;
+            border-radius: 999px;
+            letter-spacing: 0.02em;
+        }
+
+        .pill-green {
+            background-color: var(--efaner-green-soft);
+            color: var(--efaner-green-hover);
+            border: 1px solid var(--efaner-green-border);
+        }
+
+        .pill-sky {
+            background-color: var(--ev-sky-soft);
+            color: var(--ev-sky);
+            border: 1px solid var(--ev-sky-border);
+        }
+
+        .output-box {
+            background-color: var(--bg-output);
+            border: 1px solid var(--border-card);
+            border-radius: 12px;
+            padding: 0.95rem 1.05rem;
+            display: flex;
+            align-items: center;
+            min-height: 3.6rem;
+            overflow-x: auto;
+        }
+
+        .simple-pwd-value {
+            font-family: var(--font-mono);
+            font-size: 1.85rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            color: var(--efaner-green-hover);
+            user-select: all;
+        }
+
+        .default-pwd-value {
+            font-family: var(--font-mono);
+            font-size: 0.96rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #0369a1;
+            word-break: break-all;
+            user-select: all;
+        }
+
+        /* Faint Plain-Text Query Hint */
+        .faint-query-hint {
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: #94a3b8;
+            opacity: 0.75;
+            padding-top: 0.25rem;
+            user-select: all;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        /* Restored Corporate Footer */
+        .corporate-footer {
+            margin-top: 0.35rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-card);
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            letter-spacing: 0.02em;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background-color: #0f172a;
+            color: #ffffff;
+            border-left: 4px solid var(--efaner-green);
+            border-radius: 10px;
+            padding: 0.72rem 1.05rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 50;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="top-accent-bar" aria-hidden="true"></div>
+
+    <div class="container">
+        <!-- Top Header Bar -->
+        <header class="header">
+            <div class="brand">
+                <div class="brand-logo" aria-hidden="true">
+                    <!-- Custom Brand Logo -->
+                    <svg width="44" height="44" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M72 21L10 47V57L72 83V69.5L26 52L72 34.5V21Z" fill="#231815"/>
+                        <polygon points="72,49 95,49 91,60 68,60" fill="#4cb848"/>
+                    </svg>
+                </div>
+                <h1 class="brand-title">UNI KEYGEN</h1>
+            </div>
+
+            <div class="header-actions">
+                <button type="button" id="btnCopyShareUrl" class="btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                    <span>Copy Share Link</span>
+                </button>
+                <button type="button" id="btnDownloadHtml" class="btn btn-efaner">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Download HTML</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Inputs Card -->
+        <section class="card" aria-label="Key Generator Inputs">
+            <!-- UUID Field -->
+            <div class="field-group">
+                <div class="field-header">
+                    <div class="field-label-wrap">
+                        <label for="inputAesKey" class="field-label">UUID</label>
+                        <span class="field-spec-badge">32 Hex Chars</span>
+                    </div>
+                    <div class="field-actions">
+                        <button type="button" id="btnDefaultKey" class="btn">Reset to Default</button>
+                        <button type="button" id="btnRandomKey" class="btn btn-soft-green">Generate Random</button>
+                    </div>
+                </div>
+
+                <div class="input-wrapper stack-mobile">
+                    <input
+                        type="password"
+                        id="inputAesKey"
+                        maxlength="32"
+                        spellcheck="false"
+                        autocomplete="off"
+                        value="00112233445566778899aabbccddeeff"
+                        placeholder="Enter 32-character hex UUID"
+                        class="text-input with-uuid-controls"
+                    >
+                    <div class="input-adornments">
+                        <span id="uuidCounter" class="counter-badge">32 / 32 hex chars</span>
+                        <button
+                            type="button"
+                            id="btnRevealUuid"
+                            class="hold-btn"
+                            aria-label="Hold to reveal UUID"
+                            title="Press and hold to reveal UUID"
+                        >
+                            <svg id="iconEyeOpen" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg id="iconEyeClosed" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                            <span id="revealLabel">Hold</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="status-row">
+                    <span id="keyValidationBadge" class="status-badge status-valid">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span>Valid 32-char hex UUID</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Serial Number Field -->
+            <div class="field-group">
+                <div class="field-header">
+                    <div class="field-label-wrap">
+                        <label for="inputSerialNumber" class="field-label">Serial Number</label>
+                        <span class="field-spec-badge">Max 32 Chars</span>
+                    </div>
+                    <div class="field-actions">
+                        <button type="button" id="btnDefaultSn" class="btn">Reset to Default</button>
+                        <button type="button" id="btnRandomSn" class="btn btn-soft-green">Generate Random</button>
+                    </div>
+                </div>
+
+                <div class="input-wrapper stack-mobile">
+                    <input
+                        type="text"
+                        id="inputSerialNumber"
+                        maxlength="32"
+                        spellcheck="false"
+                        autocomplete="off"
+                        value="UA011-EFNyymm0001"
+                        placeholder="Enter Serial Number (max 32 chars)"
+                        class="text-input with-sn-controls"
+                    >
+                    <div class="input-adornments">
+                        <span id="snCounter" class="counter-badge">17 / 32 chars</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Outputs Section (Side-by-side cards) -->
+        <section class="output-grid" aria-label="Generated Passwords">
+            <!-- SIMPLE_PWD -->
+            <div class="output-card card-simple">
+                <div class="output-header">
+                    <div class="output-title-wrap">
+                        <span class="output-title">SIMPLE_PWD</span>
+                        <span class="pill-badge pill-green">8-Digit PIN</span>
+                    </div>
+                    <button type="button" id="btnCopySimple" class="btn">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <div class="output-box">
+                    <span id="outputSimplePwd" class="simple-pwd-value">00000000</span>
+                </div>
+            </div>
+
+            <!-- DEFAULT_PWD -->
+            <div class="output-card card-default">
+                <div class="output-header">
+                    <div class="output-title-wrap">
+                        <span class="output-title">DEFAULT_PWD</span>
+                        <span class="pill-badge pill-sky">32-Char Hex</span>
+                    </div>
+                    <button type="button" id="btnCopyDefault" class="btn">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <div class="output-box">
+                    <span id="outputDefaultPwd" class="default-pwd-value">00000000000000000000000000000000</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Faint Plain-Text URL Query Hint -->
+        <div class="faint-query-hint">?uuid=********************************&amp;sn=UA011-EFNyymm0001</div>
+
+        <!-- Corporate Footer -->
+        <footer class="corporate-footer">
+            E-FANER Tech Co., Ltd.
+        </footer>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastNotification" class="toast" role="status" aria-live="polite">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="toastMessage">Copied to clipboard</span>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * FIPS-197 Standard AES-128-ECB Implementation (Matches tiny-AES-c in gen_pwd.c)
+         * ============================================================================
+         */
+        const AES128 = (() => {
+            const SBOX = new Uint8Array([
+                0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
+                0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,
+                0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15,
+                0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75,
+                0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84,
+                0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf,
+                0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8,
+                0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2,
+                0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73,
+                0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb,
+                0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79,
+                0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08,
+                0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a,
+                0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e,
+                0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf,
+                0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16
+            ]);
+
+            const RCON = new Uint8Array([0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36]);
+
+            function keyExpansion(keyBytes) {
+                const roundKeys = new Uint8Array(176);
+                roundKeys.set(keyBytes);
+                let bytesGenerated = 16;
+                let rconIteration = 1;
+                const temp = new Uint8Array(4);
+
+                while (bytesGenerated < 176) {
+                    for (let i = 0; i < 4; i++) {
+                        temp[i] = roundKeys[bytesGenerated - 4 + i];
+                    }
+                    if (bytesGenerated % 16 === 0) {
+                        const k = temp[0];
+                        temp[0] = SBOX[temp[1]] ^ RCON[rconIteration++];
+                        temp[1] = SBOX[temp[2]];
+                        temp[2] = SBOX[temp[3]];
+                        temp[3] = SBOX[k];
+                    }
+                    for (let i = 0; i < 4; i++) {
+                        roundKeys[bytesGenerated] = roundKeys[bytesGenerated - 16] ^ temp[i];
+                        bytesGenerated++;
+                    }
+                }
+                return roundKeys;
+            }
+
+            function xtime(x) {
+                return ((x << 1) ^ (((x >> 7) & 1) * 0x1b)) & 0xff;
+            }
+
+            function addRoundKey(state, roundKeys, round) {
+                const offset = round * 16;
+                for (let i = 0; i < 16; i++) {
+                    state[i] ^= roundKeys[offset + i];
+                }
+            }
+
+            function subBytes(state) {
+                for (let i = 0; i < 16; i++) {
+                    state[i] = SBOX[state[i]];
+                }
+            }
+
+            function shiftRows(state) {
+                let tmp = state[1];
+                state[1] = state[5];
+                state[5] = state[9];
+                state[9] = state[13];
+                state[13] = tmp;
+
+                tmp = state[2];
+                state[2] = state[10];
+                state[10] = tmp;
+                tmp = state[6];
+                state[6] = state[14];
+                state[14] = tmp;
+
+                tmp = state[15];
+                state[15] = state[11];
+                state[11] = state[7];
+                state[7] = state[3];
+                state[3] = tmp;
+            }
+
+            function mixColumns(state) {
+                for (let c = 0; c < 4; c++) {
+                    const i = c * 4;
+                    const a0 = state[i];
+                    const a1 = state[i + 1];
+                    const a2 = state[i + 2];
+                    const a3 = state[i + 3];
+                    const t = a0 ^ a1 ^ a2 ^ a3;
+                    state[i]     ^= t ^ xtime(a0 ^ a1);
+                    state[i + 1] ^= t ^ xtime(a1 ^ a2);
+                    state[i + 2] ^= t ^ xtime(a2 ^ a3);
+                    state[i + 3] ^= t ^ xtime(a3 ^ a0);
+                }
+            }
+
+            function encryptBlock(keyBytes, inputBlock) {
+                const roundKeys = keyExpansion(keyBytes);
+                const state = new Uint8Array(inputBlock);
+
+                addRoundKey(state, roundKeys, 0);
+                for (let round = 1; round < 10; round++) {
+                    subBytes(state);
+                    shiftRows(state);
+                    mixColumns(state);
+                    addRoundKey(state, roundKeys, round);
+                }
+                subBytes(state);
+                shiftRows(state);
+                addRoundKey(state, roundKeys, 10);
+
+                return state;
+            }
+
+            return { encryptBlock };
+        })();
+
+        /**
+         * ============================================================================
+         * Firmware Password Generation Logic (Exact match to gen_pwd.c)
+         * ============================================================================
+         */
+        function hexCharToVal(c) {
+            const code = c.charCodeAt(0);
+            if (code >= 48 && code <= 57) return code - 48;         // '0'-'9'
+            if (code >= 97 && code <= 102) return code - 97 + 10;   // 'a'-'f'
+            if (code >= 65 && code <= 70) return code - 65 + 10;    // 'A'-'F'
+            return 0;
+        }
+
+        function parseHexKey32(keyStr) {
+            const parsedKey = new Uint8Array(16);
+            const len = keyStr.length;
+            for (let i = 0; i < 16; i++) {
+                if ((i * 2 + 1) < len) {
+                    const high = hexCharToVal(keyStr[i * 2]);
+                    const low  = hexCharToVal(keyStr[i * 2 + 1]);
+                    parsedKey[i] = (high << 4) | low;
+                }
+            }
+            return parsedKey;
+        }
+
+        function foldSerialNumber(snStr) {
+            const buffer = new Uint8Array(16);
+            const encoder = new TextEncoder();
+            const snBytes = encoder.encode(snStr);
+            for (let i = 0; i < snBytes.length; i++) {
+                buffer[i % 16] ^= snBytes[i];
+            }
+            return buffer;
+        }
+
+        function generateDefaultPassword(keyStr, snStr) {
+            const parsedKey = parseHexKey32(keyStr);
+            const buffer = foldSerialNumber(snStr);
+            const encrypted = AES128.encryptBlock(parsedKey, buffer);
+
+            const hexChars = '0123456789ABCDEF';
+            let pwdStr = '';
+            for (let i = 0; i < 16; i++) {
+                pwdStr += hexChars[(encrypted[i] >> 4) & 0x0F];
+                pwdStr += hexChars[encrypted[i] & 0x0F];
+            }
+            return { defaultPwd: pwdStr, encryptedBytes: encrypted };
+        }
+
+        function str32HexToStr8Dec(defaultPwdHex) {
+            const bytes = parseHexKey32(defaultPwdHex);
+            const view = new DataView(bytes.buffer, bytes.byteOffset, 16);
+            const w0 = view.getUint32(0, true);
+            const w1 = view.getUint32(4, true);
+            const w2 = view.getUint32(8, true);
+            const w3 = view.getUint32(12, true);
+
+            const combined = (w0 ^ w1 ^ w2 ^ w3) >>> 0;
+            const code = combined % 100000000;
+            return String(code).padStart(8, '0');
+        }
+
+        /**
+         * ============================================================================
+         * UI Controller & Event Handlers
+         * ============================================================================
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            const DEFAULT_UUID = '00112233445566778899aabbccddeeff';
+            const DEFAULT_SN   = 'UA011-EFNyymm0001';
+
+            const inputAesKey        = document.getElementById('inputAesKey');
+            const inputSerialNumber  = document.getElementById('inputSerialNumber');
+            const uuidCounter        = document.getElementById('uuidCounter');
+            const snCounter          = document.getElementById('snCounter');
+            const keyValidationBadge = document.getElementById('keyValidationBadge');
+
+            const outputSimplePwd    = document.getElementById('outputSimplePwd');
+            const outputDefaultPwd   = document.getElementById('outputDefaultPwd');
+
+            const btnRevealUuid      = document.getElementById('btnRevealUuid');
+            const iconEyeOpen        = document.getElementById('iconEyeOpen');
+            const iconEyeClosed      = document.getElementById('iconEyeClosed');
+            const revealLabel        = document.getElementById('revealLabel');
+
+            const btnDefaultKey      = document.getElementById('btnDefaultKey');
+            const btnRandomKey       = document.getElementById('btnRandomKey');
+
+            const btnDefaultSn       = document.getElementById('btnDefaultSn');
+            const btnRandomSn        = document.getElementById('btnRandomSn');
+
+            const btnCopySimple      = document.getElementById('btnCopySimple');
+            const btnCopyDefault     = document.getElementById('btnCopyDefault');
+            const btnCopyShareUrl    = document.getElementById('btnCopyShareUrl');
+            const btnDownloadHtml    = document.getElementById('btnDownloadHtml');
+
+            const toastNotification  = document.getElementById('toastNotification');
+            const toastMessage       = document.getElementById('toastMessage');
+
+            let toastTimer = null;
+
+            function showToast(msg) {
+                toastMessage.textContent = msg;
+                toastNotification.classList.add('show');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastNotification.classList.remove('show');
+                }, 2200);
+            }
+
+            function copyToClipboard(text, label) {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(`Copied ${label}`);
+                } catch (err) {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(() => showToast(`Copied ${label}`));
+                    }
+                }
+                document.body.removeChild(textarea);
+            }
+
+            // Press-and-Hold Reveal Toggle for UUID
+            function setUuidVisibility(visible) {
+                inputAesKey.type = visible ? 'text' : 'password';
+                if (visible) {
+                    iconEyeOpen.style.display = 'none';
+                    iconEyeClosed.style.display = 'inline';
+                    revealLabel.textContent = 'Showing';
+                    btnRevealUuid.classList.add('active');
+                } else {
+                    iconEyeOpen.style.display = 'inline';
+                    iconEyeClosed.style.display = 'none';
+                    revealLabel.textContent = 'Hold';
+                    btnRevealUuid.classList.remove('active');
+                }
+            }
+
+            btnRevealUuid.addEventListener('pointerdown', (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                setUuidVisibility(true);
+            });
+            ['pointerup', 'pointerleave', 'pointercancel', 'mouseup', 'touchend', 'touchcancel', 'blur'].forEach(evt => {
+                btnRevealUuid.addEventListener(evt, () => setUuidVisibility(false));
+            });
+            btnRevealUuid.addEventListener('mousedown', (e) => {
+                if (e.button === 0) setUuidVisibility(true);
+            });
+            btnRevealUuid.addEventListener('touchstart', () => setUuidVisibility(true), { passive: true });
+            btnRevealUuid.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    e.preventDefault();
+                    setUuidVisibility(true);
+                }
+            });
+            btnRevealUuid.addEventListener('keyup', (e) => {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    setUuidVisibility(false);
+                }
+            });
+            window.addEventListener('blur', () => setUuidVisibility(false));
+
+            // Real-time Calculation & Validation
+            function updatePasswords() {
+                const rawKey = inputAesKey.value.trim();
+                const snVal  = inputSerialNumber.value;
+
+                uuidCounter.textContent = `${rawKey.length} / 32 hex chars`;
+                snCounter.textContent   = `${snVal.length} / 32 chars`;
+
+                const isHexValid     = /^[0-9a-fA-F]{32}$/.test(rawKey);
+                const isHexCharsOnly = /^[0-9a-fA-F]*$/.test(rawKey);
+
+                keyValidationBadge.className = 'status-badge';
+                if (isHexValid) {
+                    keyValidationBadge.classList.add('status-valid');
+                    keyValidationBadge.innerHTML = `
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span>Valid 32-char hex UUID</span>
+                    `;
+                } else if (!isHexCharsOnly) {
+                    keyValidationBadge.classList.add('status-error');
+                    keyValidationBadge.innerHTML = `
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <span>Invalid non-hex characters</span>
+                    `;
+                } else {
+                    keyValidationBadge.classList.add('status-warn');
+                    keyValidationBadge.innerHTML = `
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <span>Needs ${32 - rawKey.length} more hex chars</span>
+                    `;
+                }
+
+                const { defaultPwd } = generateDefaultPassword(rawKey, snVal);
+                const simplePwd = str32HexToStr8Dec(defaultPwd);
+
+                outputSimplePwd.textContent  = simplePwd;
+                outputDefaultPwd.textContent = defaultPwd;
+            }
+
+            // Generate Random 32-char lowercase Hex UUID
+            function generateRandomUuid() {
+                const bytes = new Uint8Array(16);
+                if (window.crypto && window.crypto.getRandomValues) {
+                    window.crypto.getRandomValues(bytes);
+                } else {
+                    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+                }
+                return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+            }
+
+            // Generate Random Serial Number: U[A|D]<kW>-EFN<yy><mm><0001..9999>
+            function generateRandomSerialNumber() {
+                const isDc = Math.random() < 0.5;
+                const typeChar = isDc ? 'D' : 'A';
+                let kw;
+                if (isDc) {
+                    // DC: 030 to 360 kW
+                    kw = Math.floor(Math.random() * (360 - 30 + 1)) + 30;
+                } else {
+                    // AC: 003 to 022 kW
+                    kw = Math.floor(Math.random() * (22 - 3 + 1)) + 3;
+                }
+                const kwStr = String(kw).padStart(3, '0');
+
+                const now = new Date();
+                const yy = String(now.getFullYear()).slice(-2);
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const seq = String(Math.floor(Math.random() * 9999) + 1).padStart(4, '0');
+
+                return `U${typeChar}${kwStr}-EFN${yy}${mm}${seq}`;
+            }
+
+            // URL Parameter Parsing on Load
+            function getBaseUrl() {
+                const { protocol, origin, pathname } = window.location;
+                if (protocol === 'http:' || protocol === 'https:' || protocol === 'file:') {
+                    return `${origin === 'null' ? '' : origin}${pathname}`;
+                }
+                return 'uni_keygen.html';
+            }
+
+            function applyUrlParameters() {
+                const searchParams = new URLSearchParams(window.location.search);
+                const hashStr = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
+                const hashParams = new URLSearchParams(hashStr.includes('?') ? hashStr.split('?')[1] : hashStr);
+
+                const getParam = (keys) => {
+                    for (const k of keys) {
+                        for (const [pk, pv] of searchParams.entries()) {
+                            if (pk.toLowerCase() === k.toLowerCase() && pv) return pv;
+                        }
+                        for (const [pk, pv] of hashParams.entries()) {
+                            if (pk.toLowerCase() === k.toLowerCase() && pv) return pv;
+                        }
+                    }
+                    return null;
+                };
+
+                const urlUuid = getParam(['uuid', 'key', 'aes_key', 'aes_key_string']);
+                const urlSn   = getParam(['sn', 'serial', 'serialnumber', 'serial_number']);
+
+                if (urlUuid) {
+                    inputAesKey.value = urlUuid.trim().slice(0, 32);
+                }
+                if (urlSn) {
+                    inputSerialNumber.value = urlSn.slice(0, 32);
+                }
+            }
+
+            // Event Bindings
+            inputAesKey.addEventListener('input', updatePasswords);
+            inputSerialNumber.addEventListener('input', updatePasswords);
+
+            btnDefaultKey.addEventListener('click', () => {
+                inputAesKey.value = DEFAULT_UUID;
+                updatePasswords();
+                showToast('UUID reset to default');
+            });
+
+            btnRandomKey.addEventListener('click', () => {
+                inputAesKey.value = generateRandomUuid();
+                updatePasswords();
+                showToast('Generated random UUID');
+            });
+
+            btnDefaultSn.addEventListener('click', () => {
+                inputSerialNumber.value = DEFAULT_SN;
+                updatePasswords();
+                showToast('Serial Number reset to default');
+            });
+
+            btnRandomSn.addEventListener('click', () => {
+                inputSerialNumber.value = generateRandomSerialNumber();
+                updatePasswords();
+                showToast('Generated random Serial Number');
+            });
+
+            btnCopySimple.addEventListener('click', () => {
+                copyToClipboard(outputSimplePwd.textContent, 'SIMPLE_PWD');
+            });
+
+            btnCopyDefault.addEventListener('click', () => {
+                copyToClipboard(outputDefaultPwd.textContent, 'DEFAULT_PWD');
+            });
+
+            btnCopyShareUrl.addEventListener('click', () => {
+                const url = `${getBaseUrl()}?uuid=${encodeURIComponent(inputAesKey.value.trim())}&sn=${encodeURIComponent(inputSerialNumber.value)}`;
+                copyToClipboard(url, 'Share Link');
+            });
+
+            btnDownloadHtml.addEventListener('click', () => {
+                const wasVisible = inputAesKey.type === 'text';
+                if (wasVisible) setUuidVisibility(false);
+                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                if (wasVisible) setUuidVisibility(true);
+
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'uni_keygen.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Downloaded uni_keygen.html');
+            });
+
+            // Initialize
+            setUuidVisibility(false);
+            applyUrlParameters();
+            updatePasswords();
+        });
+    </script>
+</body>
+</html>
