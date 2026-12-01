@@ -65,7 +65,6 @@
             padding: 1.5rem 1rem 3rem;
         }
 
-        /* Top E-Faner Corporate Accent Strip */
         .top-accent-bar {
             position: fixed;
             top: 0;
@@ -84,7 +83,6 @@
             gap: 1.25rem;
         }
 
-        /* Header Bar */
         .header {
             background-color: var(--bg-card);
             border: 1px solid var(--border-card);
@@ -127,7 +125,6 @@
             gap: 0.5rem;
         }
 
-        /* Cards */
         .card {
             background-color: var(--bg-card);
             border: 1px solid var(--border-card);
@@ -187,7 +184,6 @@
             gap: 0.45rem;
         }
 
-        /* Buttons */
         .btn {
             display: inline-flex;
             align-items: center;
@@ -241,7 +237,6 @@
             border-color: #6ee7b7;
         }
 
-        /* Inputs */
         .input-wrapper {
             position: relative;
             display: flex;
@@ -360,7 +355,6 @@
             border: 1px solid var(--status-err-border);
         }
 
-        /* Output Grid */
         .output-grid {
             display: grid;
             grid-template-columns: 1fr 1.35fr;
@@ -492,7 +486,6 @@
             user-select: all;
         }
 
-        /* Faint Plain-Text Query Hint */
         .faint-query-hint {
             text-align: center;
             font-family: var(--font-mono);
@@ -505,7 +498,6 @@
             white-space: nowrap;
         }
 
-        /* Restored Corporate Footer */
         .corporate-footer {
             margin-top: 0.35rem;
             padding-top: 1rem;
@@ -517,7 +509,6 @@
             letter-spacing: 0.02em;
         }
 
-        /* Toast Notification */
         .toast {
             position: fixed;
             bottom: 1.5rem;
@@ -550,11 +541,9 @@
     <div class="top-accent-bar" aria-hidden="true"></div>
 
     <div class="container">
-        <!-- Top Header Bar -->
         <header class="header">
             <div class="brand">
                 <div class="brand-logo" aria-hidden="true">
-                    <!-- Custom Brand Logo -->
                     <svg width="44" height="44" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M72 21L10 47V57L72 83V69.5L26 52L72 34.5V21Z" fill="#231815"/>
                         <polygon points="72,49 95,49 91,60 68,60" fill="#4cb848"/>
@@ -582,9 +571,7 @@
             </div>
         </header>
 
-        <!-- Inputs Card -->
         <section class="card" aria-label="Key Generator Inputs">
-            <!-- UUID Field -->
             <div class="field-group">
                 <div class="field-header">
                     <div class="field-label-wrap">
@@ -640,7 +627,6 @@
                 </div>
             </div>
 
-            <!-- Serial Number Field -->
             <div class="field-group">
                 <div class="field-header">
                     <div class="field-label-wrap">
@@ -671,9 +657,7 @@
             </div>
         </section>
 
-        <!-- Outputs Section (Side-by-side cards) -->
         <section class="output-grid" aria-label="Generated Passwords">
-            <!-- SIMPLE_PWD -->
             <div class="output-card card-simple">
                 <div class="output-header">
                     <div class="output-title-wrap">
@@ -693,7 +677,6 @@
                 </div>
             </div>
 
-            <!-- DEFAULT_PWD -->
             <div class="output-card card-default">
                 <div class="output-header">
                     <div class="output-title-wrap">
@@ -714,16 +697,13 @@
             </div>
         </section>
 
-        <!-- Faint Plain-Text URL Query Hint -->
         <div class="faint-query-hint">?uuid=********************************&amp;sn=UA011-EFNyymm0001</div>
 
-        <!-- Corporate Footer -->
         <footer class="corporate-footer">
             E-FANER Tech Co., Ltd.
         </footer>
     </div>
 
-    <!-- Toast Notification -->
     <div id="toastNotification" class="toast" role="status" aria-live="polite">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12"></polyline>
@@ -732,11 +712,6 @@
     </div>
 
     <script>
-        /**
-         * ============================================================================
-         * FIPS-197 Standard AES-128-ECB Implementation (Matches tiny-AES-c in gen_pwd.c)
-         * ============================================================================
-         */
         const AES128 = (() => {
             const SBOX = new Uint8Array([
                 0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
@@ -859,28 +834,22 @@
             return { encryptBlock };
         })();
 
-        /**
-         * ============================================================================
-         * Firmware Password Generation Logic (Exact match to gen_pwd.c)
-         * ============================================================================
-         */
         function hexCharToVal(c) {
             const code = c.charCodeAt(0);
-            if (code >= 48 && code <= 57) return code - 48;         // '0'-'9'
-            if (code >= 97 && code <= 102) return code - 97 + 10;   // 'a'-'f'
-            if (code >= 65 && code <= 70) return code - 65 + 10;    // 'A'-'F'
+            if (code >= 48 && code <= 57) return code - 48;
+            if (code >= 97 && code <= 102) return code - 97 + 10;
+            if (code >= 65 && code <= 70) return code - 65 + 10;
             return 0;
         }
 
         function parseHexKey32(keyStr) {
+            const cleanHex = String(keyStr || '').trim().toUpperCase();
             const parsedKey = new Uint8Array(16);
-            const len = keyStr.length;
-            for (let i = 0; i < 16; i++) {
-                if ((i * 2 + 1) < len) {
-                    const high = hexCharToVal(keyStr[i * 2]);
-                    const low  = hexCharToVal(keyStr[i * 2 + 1]);
-                    parsedKey[i] = (high << 4) | low;
-                }
+            const pairs = Math.min(16, Math.floor(cleanHex.length / 2));
+            for (let i = 0; i < pairs; i++) {
+                const high = hexCharToVal(cleanHex[i * 2]);
+                const low  = hexCharToVal(cleanHex[i * 2 + 1]);
+                parsedKey[i] = (high << 4) | low;
             }
             return parsedKey;
         }
@@ -910,23 +879,23 @@
         }
 
         function str32HexToStr8Dec(defaultPwdHex) {
-            const bytes = parseHexKey32(defaultPwdHex);
+            const cleanHex = String(defaultPwdHex || '').trim();
+            if (!/^[0-9a-fA-F]{32}$/.test(cleanHex)) {
+                return '00000000';
+            }
+
+            const bytes = parseHexKey32(cleanHex);
             const view = new DataView(bytes.buffer, bytes.byteOffset, 16);
             const w0 = view.getUint32(0, true);
             const w1 = view.getUint32(4, true);
             const w2 = view.getUint32(8, true);
             const w3 = view.getUint32(12, true);
 
-            const combined = (w0 ^ w1 ^ w2 ^ w3) >>> 0;
-            const code = combined % 100000000;
+            const combined = ((w0 ^ w1) ^ (w2 ^ w3)) >>> 0;
+            const code = (combined % 100000000) >>> 0;
             return String(code).padStart(8, '0');
         }
 
-        /**
-         * ============================================================================
-         * UI Controller & Event Handlers
-         * ============================================================================
-         */
         document.addEventListener('DOMContentLoaded', () => {
             const DEFAULT_UUID = '00112233445566778899aabbccddeeff';
             const DEFAULT_SN   = 'UA011-EFNyymm0001';
@@ -988,7 +957,6 @@
                 document.body.removeChild(textarea);
             }
 
-            // Press-and-Hold Reveal Toggle for UUID
             function setUuidVisibility(visible) {
                 inputAesKey.type = visible ? 'text' : 'password';
                 if (visible) {
@@ -1028,7 +996,6 @@
             });
             window.addEventListener('blur', () => setUuidVisibility(false));
 
-            // Real-time Calculation & Validation
             function updatePasswords() {
                 const rawKey = inputAesKey.value.trim();
                 const snVal  = inputSerialNumber.value;
@@ -1077,7 +1044,6 @@
                 outputDefaultPwd.textContent = defaultPwd;
             }
 
-            // Generate Random 32-char lowercase Hex UUID
             function generateRandomUuid() {
                 const bytes = new Uint8Array(16);
                 if (window.crypto && window.crypto.getRandomValues) {
@@ -1088,16 +1054,13 @@
                 return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
             }
 
-            // Generate Random Serial Number: U[A|D]<kW>-EFN<yy><mm><0001..9999>
             function generateRandomSerialNumber() {
                 const isDc = Math.random() < 0.5;
                 const typeChar = isDc ? 'D' : 'A';
                 let kw;
                 if (isDc) {
-                    // DC: 030 to 360 kW
                     kw = Math.floor(Math.random() * (360 - 30 + 1)) + 30;
                 } else {
-                    // AC: 003 to 022 kW
                     kw = Math.floor(Math.random() * (22 - 3 + 1)) + 3;
                 }
                 const kwStr = String(kw).padStart(3, '0');
@@ -1110,7 +1073,6 @@
                 return `U${typeChar}${kwStr}-EFN${yy}${mm}${seq}`;
             }
 
-            // URL Parameter Parsing on Load
             function getBaseUrl() {
                 const { protocol, origin, pathname } = window.location;
                 if (protocol === 'http:' || protocol === 'https:' || protocol === 'file:') {
@@ -1147,7 +1109,6 @@
                 }
             }
 
-            // Event Bindings
             inputAesKey.addEventListener('input', updatePasswords);
             inputSerialNumber.addEventListener('input', updatePasswords);
 
@@ -1206,7 +1167,6 @@
                 showToast('Downloaded uni_keygen.html');
             });
 
-            // Initialize
             setUuidVisibility(false);
             applyUrlParameters();
             updatePasswords();
