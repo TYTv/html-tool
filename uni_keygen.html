@@ -26,6 +26,8 @@
             --efaner-green-soft: #ecfdf3;
             --efaner-green-border: #a7f3d0;
             --ev-teal: #0d9488;
+            --ev-teal-soft: #f0fdfa;
+            --ev-teal-border: #99f6e4;
             --ev-sky: #0284c7;
             --ev-sky-soft: #f0f9ff;
             --ev-sky-border: #bae6fd;
@@ -212,6 +214,12 @@
 
         .btn:active {
             transform: scale(0.98);
+        }
+
+        .btn-sm {
+            font-size: 0.75rem;
+            padding: 0.36rem 0.68rem;
+            border-radius: 8px;
         }
 
         .btn-efaner {
@@ -414,11 +422,22 @@
             background-color: var(--ev-sky);
         }
 
+        .output-card.card-wifi::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--efaner-green), var(--ev-teal));
+        }
+
         .output-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 0.5rem;
+            flex-wrap: wrap;
         }
 
         .output-title-wrap {
@@ -456,6 +475,12 @@
             border: 1px solid var(--ev-sky-border);
         }
 
+        .pill-teal {
+            background-color: var(--ev-teal-soft);
+            color: var(--ev-teal);
+            border: 1px solid var(--ev-teal-border);
+        }
+
         .output-box {
             background-color: var(--bg-output);
             border: 1px solid var(--border-card);
@@ -484,6 +509,149 @@
             color: #0369a1;
             word-break: break-all;
             user-select: all;
+        }
+
+        /* Wi-Fi SoftAP & QR Code Card Layout */
+        .wifi-layout {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 1.25rem;
+            align-items: center;
+        }
+
+        @media (max-width: 640px) {
+            .wifi-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .wifi-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .wifi-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.32rem;
+        }
+
+        .wifi-item-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .wifi-item-label {
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+        }
+
+        .wifi-value-box {
+            background-color: var(--bg-output);
+            border: 1px solid var(--border-card);
+            border-radius: 10px;
+            padding: 0.65rem 0.9rem;
+            font-family: var(--font-mono);
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-all;
+            user-select: all;
+        }
+
+        .wifi-value-box.wifi-key-highlight {
+            color: var(--efaner-green-hover);
+            letter-spacing: 0.08em;
+        }
+
+        .enc-segmented {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.45rem;
+            background-color: var(--bg-output);
+            border: 1px solid var(--border-card);
+            border-radius: 10px;
+            padding: 0.3rem;
+        }
+
+        .enc-option {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            padding: 0.46rem 0.75rem;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background-color: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: center;
+        }
+
+        .enc-option:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .enc-option.active {
+            background-color: #ffffff;
+            color: var(--efaner-green-hover);
+            border-color: var(--efaner-green-border);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        }
+
+        .wifi-payload-preview {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            background-color: var(--bg-subtle);
+            border: 1px dashed var(--border-input);
+            border-radius: 8px;
+            padding: 0.42rem 0.7rem;
+            word-break: break-all;
+            user-select: all;
+        }
+
+        .qr-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.55rem;
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-card);
+            border-radius: 14px;
+            padding: 0.85rem;
+        }
+
+        .qr-frame {
+            background-color: #ffffff;
+            border: 1px solid var(--border-card);
+            border-radius: 10px;
+            padding: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        #wifiQrCanvas {
+            display: block;
+            width: 156px;
+            height: 156px;
+            image-rendering: pixelated;
+        }
+
+        .qr-caption {
+            font-size: 0.73rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-align: center;
         }
 
         .faint-query-hint {
@@ -697,6 +865,76 @@
             </div>
         </section>
 
+        <section class="output-card card-wifi" aria-label="Wi-Fi SoftAP Provisioning">
+            <div class="output-header">
+                <div class="output-title-wrap">
+                    <span class="output-title">WI-FI SOFTAP &amp; QR CODE</span>
+                    <span id="wifiEncBadge" class="pill-badge pill-teal">WPA2 Auto Connect</span>
+                </div>
+                <div class="field-actions">
+                    <button type="button" id="btnDownloadQr" class="btn btn-soft-green">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Download QR PNG</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="wifi-layout">
+                <div class="wifi-fields">
+                    <div class="wifi-item">
+                        <div class="wifi-item-top">
+                            <span class="wifi-item-label">SSID</span>
+                            <button type="button" id="btnCopySsid" class="btn btn-sm">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                </svg>
+                                <span>Copy SSID</span>
+                            </button>
+                        </div>
+                        <div id="outputWifiSsid" class="wifi-value-box">E-FANER_UA011-EFNyymm0001</div>
+                    </div>
+
+                    <div class="wifi-item">
+                        <div class="wifi-item-top">
+                            <span class="wifi-item-label">Security Key</span>
+                            <button type="button" id="btnCopyWifiKey" class="btn btn-sm">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                </svg>
+                                <span>Copy Key</span>
+                            </button>
+                        </div>
+                        <div id="outputWifiKey" class="wifi-value-box wifi-key-highlight">00000000</div>
+                    </div>
+
+                    <div class="wifi-item">
+                        <div class="wifi-item-top">
+                            <span class="wifi-item-label">Encryption Type</span>
+                        </div>
+                        <div class="enc-segmented" role="radiogroup" aria-label="Encryption Type">
+                            <button type="button" class="enc-option active" data-enc="WPA2" role="radio" aria-checked="true">WPA2</button>
+                            <button type="button" class="enc-option" data-enc="WPA3" role="radio" aria-checked="false">WPA3</button>
+                        </div>
+                    </div>
+
+                    <div id="wifiQrPayloadText" class="wifi-payload-preview">WIFI:T:WPA;S:E-FANER_UA011-EFNyymm0001;P:00000000;;</div>
+                </div>
+
+                <div class="qr-panel">
+                    <div class="qr-frame">
+                        <canvas id="wifiQrCanvas" width="240" height="240" aria-label="Wi-Fi QR Code"></canvas>
+                    </div>
+                    <span class="qr-caption">Scan to Join Wi-Fi</span>
+                </div>
+            </div>
+        </section>
+
         <div class="faint-query-hint">?uuid=********************************&amp;sn=UA011-EFNyymm0001</div>
 
         <footer class="corporate-footer">
@@ -712,6 +950,9 @@
     </div>
 
     <script>
+        /* ==========================================================================
+           AES-128 ECB Implementation
+           ========================================================================== */
         const AES128 = (() => {
             const SBOX = new Uint8Array([
                 0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
@@ -834,6 +1075,446 @@
             return { encryptBlock };
         })();
 
+        /* ==========================================================================
+           Zero-Dependency ISO/IEC 18004 QR Code Generator (Byte Mode, ECC Level M)
+           Supports Versions 1 to 10 (up to 213 UTF-8 bytes)
+           ========================================================================== */
+        const QRCodeGen = (() => {
+            const VERSION_TABLE = [
+                null,
+                [16, 10, 1, 16, 0, 0],   // V1 (21x21)
+                [28, 16, 1, 28, 0, 0],   // V2 (25x25)
+                [44, 26, 1, 44, 0, 0],   // V3 (29x29)
+                [64, 18, 2, 32, 0, 0],   // V4 (33x33)
+                [86, 24, 2, 43, 0, 0],   // V5 (37x37)
+                [108, 16, 4, 27, 0, 0],  // V6 (41x41)
+                [124, 18, 4, 31, 0, 0],  // V7 (45x45)
+                [154, 22, 2, 38, 2, 39], // V8 (49x49)
+                [182, 22, 3, 36, 2, 37], // V9 (53x53)
+                [216, 26, 4, 43, 1, 44]  // V10 (57x57)
+            ];
+
+            const ALIGNMENT_PATTERNS = [
+                null,
+                [],
+                [6, 18],
+                [6, 22],
+                [6, 26],
+                [6, 30],
+                [6, 34],
+                [6, 22, 38],
+                [6, 24, 42],
+                [6, 26, 46],
+                [6, 28, 50]
+            ];
+
+            const GF_EXP = new Uint8Array(512);
+            const GF_LOG = new Uint8Array(256);
+            (() => {
+                let x = 1;
+                for (let i = 0; i < 255; i++) {
+                    GF_EXP[i] = x;
+                    GF_LOG[x] = i;
+                    x <<= 1;
+                    if (x & 0x100) x ^= 0x11d;
+                }
+                for (let i = 255; i < 512; i++) {
+                    GF_EXP[i] = GF_EXP[i - 255];
+                }
+            })();
+
+            function gfMul(a, b) {
+                if (a === 0 || b === 0) return 0;
+                return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+            }
+
+            function getGeneratorPoly(degree) {
+                let poly = [1];
+                for (let i = 0; i < degree; i++) {
+                    const next = new Array(poly.length + 1).fill(0);
+                    const factor = GF_EXP[i];
+                    for (let j = 0; j < poly.length; j++) {
+                        next[j] ^= poly[j];
+                        next[j + 1] ^= gfMul(poly[j], factor);
+                    }
+                    poly = next;
+                }
+                return poly;
+            }
+
+            function computeReedSolomon(data, ecLen) {
+                const gen = getGeneratorPoly(ecLen);
+                const res = new Uint8Array(data.length + ecLen);
+                res.set(data);
+                for (let i = 0; i < data.length; i++) {
+                    const coef = res[i];
+                    if (coef !== 0) {
+                        for (let j = 0; j < gen.length; j++) {
+                            res[i + j] ^= gfMul(gen[j], coef);
+                        }
+                    }
+                }
+                return res.slice(data.length);
+            }
+
+            function selectVersion(byteLen) {
+                for (let v = 1; v <= 10; v++) {
+                    const ccBits = v <= 9 ? 8 : 16;
+                    const capacityBits = VERSION_TABLE[v][0] * 8;
+                    const requiredBits = 4 + ccBits + byteLen * 8;
+                    if (requiredBits <= capacityBits) return v;
+                }
+                return 10;
+            }
+
+            function encodeDataCodewords(bytes, version) {
+                const totalDataBytes = VERSION_TABLE[version][0];
+                const bits = [];
+                const pushBits = (val, len) => {
+                    for (let i = len - 1; i >= 0; i--) {
+                        bits.push((val >>> i) & 1);
+                    }
+                };
+
+                pushBits(0b0100, 4);
+                const ccBits = version <= 9 ? 8 : 16;
+                pushBits(bytes.length, ccBits);
+
+                for (let i = 0; i < bytes.length; i++) {
+                    pushBits(bytes[i], 8);
+                }
+
+                const capacityBits = totalDataBytes * 8;
+                const terminatorLen = Math.min(4, capacityBits - bits.length);
+                pushBits(0, terminatorLen);
+
+                while (bits.length % 8 !== 0) bits.push(0);
+
+                const padBytes = [0xEC, 0x11];
+                let padIdx = 0;
+                while (bits.length < capacityBits) {
+                    pushBits(padBytes[padIdx % 2], 8);
+                    padIdx++;
+                }
+
+                const codewords = new Uint8Array(totalDataBytes);
+                for (let i = 0; i < totalDataBytes; i++) {
+                    let b = 0;
+                    for (let j = 0; j < 8; j++) {
+                        b = (b << 1) | bits[i * 8 + j];
+                    }
+                    codewords[i] = b;
+                }
+                return codewords;
+            }
+
+            function buildFinalMessage(dataCodewords, version) {
+                const [, ecPerBlock, b1Count, b1DataLen, b2Count, b2DataLen] = VERSION_TABLE[version];
+                const dataBlocks = [];
+                const ecBlocks = [];
+                let offset = 0;
+
+                for (let i = 0; i < b1Count; i++) {
+                    const block = dataCodewords.slice(offset, offset + b1DataLen);
+                    offset += b1DataLen;
+                    dataBlocks.push(block);
+                    ecBlocks.push(computeReedSolomon(block, ecPerBlock));
+                }
+                for (let i = 0; i < b2Count; i++) {
+                    const block = dataCodewords.slice(offset, offset + b2DataLen);
+                    offset += b2DataLen;
+                    dataBlocks.push(block);
+                    ecBlocks.push(computeReedSolomon(block, ecPerBlock));
+                }
+
+                const result = [];
+                const maxDataLen = Math.max(b1DataLen, b2DataLen);
+                for (let i = 0; i < maxDataLen; i++) {
+                    for (let b = 0; b < dataBlocks.length; b++) {
+                        if (i < dataBlocks[b].length) result.push(dataBlocks[b][i]);
+                    }
+                }
+                for (let i = 0; i < ecPerBlock; i++) {
+                    for (let b = 0; b < ecBlocks.length; b++) {
+                        result.push(ecBlocks[b][i]);
+                    }
+                }
+                return new Uint8Array(result);
+            }
+
+            function createMatrix(version) {
+                const size = version * 4 + 17;
+                const modules = Array.from({ length: size }, () => new Uint8Array(size));
+                const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+                const setFunc = (r, c, dark) => {
+                    if (r >= 0 && r < size && c >= 0 && c < size) {
+                        modules[r][c] = dark ? 1 : 0;
+                        isFunc[r][c] = 1;
+                    }
+                };
+
+                const placeFinder = (row, col) => {
+                    for (let dr = -1; dr <= 7; dr++) {
+                        for (let dc = -1; dc <= 7; dc++) {
+                            const r = row + dr;
+                            const c = col + dc;
+                            if (r < 0 || r >= size || c < 0 || c >= size) continue;
+                            const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                            const inBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                            const inCore = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                            setFunc(r, c, inOuter && (inBorder || inCore));
+                        }
+                    }
+                };
+                placeFinder(0, 0);
+                placeFinder(0, size - 7);
+                placeFinder(size - 7, 0);
+
+                const centers = ALIGNMENT_PATTERNS[version];
+                for (let i = 0; i < centers.length; i++) {
+                    for (let j = 0; j < centers.length; j++) {
+                        const cr = centers[i];
+                        const cc = centers[j];
+                        if ((cr === 6 && cc === 6) ||
+                            (cr === 6 && cc === size - 7) ||
+                            (cr === size - 7 && cc === 6)) {
+                            continue;
+                        }
+                        for (let dr = -2; dr <= 2; dr++) {
+                            for (let dc = -2; dc <= 2; dc++) {
+                                const dist = Math.max(Math.abs(dr), Math.abs(dc));
+                                setFunc(cr + dr, cc + dc, dist === 0 || dist === 2);
+                            }
+                        }
+                    }
+                }
+
+                for (let i = 8; i < size - 8; i++) {
+                    if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0);
+                    if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0);
+                }
+
+                for (let i = 0; i < 9; i++) {
+                    if (!isFunc[8][i]) setFunc(8, i, 0);
+                    if (!isFunc[i][8]) setFunc(i, 8, 0);
+                }
+                for (let i = 0; i < 8; i++) {
+                    setFunc(8, size - 1 - i, 0);
+                    setFunc(size - 1 - i, 8, 0);
+                }
+                setFunc(size - 8, 8, 1);
+
+                if (version >= 7) {
+                    for (let i = 0; i < 6; i++) {
+                        for (let j = 0; j < 3; j++) {
+                            setFunc(i, size - 11 + j, 0);
+                            setFunc(size - 11 + j, i, 0);
+                        }
+                    }
+                }
+
+                return { size, modules, isFunc };
+            }
+
+            function placeDataBits(matrix, finalBytes) {
+                const { size, modules, isFunc } = matrix;
+                let bitIndex = 0;
+                const totalBits = finalBytes.length * 8;
+                let upward = true;
+
+                for (let right = size - 1; right >= 1; right -= 2) {
+                    if (right === 6) right = 5;
+                    for (let step = 0; step < size; step++) {
+                        const r = upward ? size - 1 - step : step;
+                        for (let dx = 0; dx < 2; dx++) {
+                            const c = right - dx;
+                            if (!isFunc[r][c]) {
+                                let bit = 0;
+                                if (bitIndex < totalBits) {
+                                    bit = (finalBytes[bitIndex >>> 3] >>> (7 - (bitIndex & 7))) & 1;
+                                    bitIndex++;
+                                }
+                                modules[r][c] = bit;
+                            }
+                        }
+                    }
+                    upward = !upward;
+                }
+            }
+
+            const FORMAT_INFO_M = [
+                0x5412, 0x5125, 0x5E7C, 0x5B4B,
+                0x45F9, 0x40CE, 0x4F97, 0x4AA0
+            ];
+
+            const VERSION_INFO = {
+                7: 0x07C94,
+                8: 0x085BC,
+                9: 0x09A99,
+                10: 0x0A4D3
+            };
+
+            function applyFormatAndVersion(matrix, version, maskPattern) {
+                const { size, modules } = matrix;
+                const fmt = FORMAT_INFO_M[maskPattern];
+
+                for (let i = 0; i < 6; i++) modules[8][i] = (fmt >>> i) & 1;
+                modules[8][7] = (fmt >>> 6) & 1;
+                modules[8][8] = (fmt >>> 7) & 1;
+                modules[7][8] = (fmt >>> 8) & 1;
+                for (let i = 9; i < 15; i++) modules[14 - i][8] = (fmt >>> i) & 1;
+
+                for (let i = 0; i < 8; i++) modules[size - 1 - i][8] = (fmt >>> i) & 1;
+                for (let i = 8; i < 15; i++) modules[8][size - 15 + i] = (fmt >>> i) & 1;
+
+                if (version >= 7) {
+                    const vBits = VERSION_INFO[version];
+                    for (let i = 0; i < 18; i++) {
+                        const bit = (vBits >>> i) & 1;
+                        const r = Math.floor(i / 3);
+                        const c = size - 11 + (i % 3);
+                        modules[r][c] = bit;
+                        modules[c][r] = bit;
+                    }
+                }
+            }
+
+            function maskCondition(mask, r, c) {
+                switch (mask) {
+                    case 0: return (r + c) % 2 === 0;
+                    case 1: return r % 2 === 0;
+                    case 2: return c % 3 === 0;
+                    case 3: return (r + c) % 3 === 0;
+                    case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+                    case 5: return ((r * c) % 2 + (r * c) % 3) === 0;
+                    case 6: return (((r * c) % 2 + (r * c) % 3) % 2) === 0;
+                    case 7: return (((r + c) % 2 + (r * c) % 3) % 2) === 0;
+                    default: return false;
+                }
+            }
+
+            function cloneModules(modules) {
+                return modules.map(row => new Uint8Array(row));
+            }
+
+            function computePenalty(modules) {
+                const size = modules.length;
+                let penalty = 0;
+
+                for (let r = 0; r < size; r++) {
+                    let runColor = modules[r][0];
+                    let runLen = 1;
+                    for (let c = 1; c < size; c++) {
+                        if (modules[r][c] === runColor) {
+                            runLen++;
+                        } else {
+                            if (runLen >= 5) penalty += 3 + (runLen - 5);
+                            runColor = modules[r][c];
+                            runLen = 1;
+                        }
+                    }
+                    if (runLen >= 5) penalty += 3 + (runLen - 5);
+                }
+
+                for (let c = 0; c < size; c++) {
+                    let runColor = modules[0][c];
+                    let runLen = 1;
+                    for (let r = 1; r < size; r++) {
+                        if (modules[r][c] === runColor) {
+                            runLen++;
+                        } else {
+                            if (runLen >= 5) penalty += 3 + (runLen - 5);
+                            runColor = modules[r][c];
+                            runLen = 1;
+                        }
+                    }
+                    if (runLen >= 5) penalty += 3 + (runLen - 5);
+                }
+
+                for (let r = 0; r < size - 1; r++) {
+                    for (let c = 0; c < size - 1; c++) {
+                        const v = modules[r][c];
+                        if (v === modules[r][c + 1] && v === modules[r + 1][c] && v === modules[r + 1][c + 1]) {
+                            penalty += 3;
+                        }
+                    }
+                }
+
+                let darkCount = 0;
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        if (modules[r][c]) darkCount++;
+                    }
+                }
+                const pct = (darkCount * 100) / (size * size);
+                penalty += Math.floor(Math.abs(pct - 50) / 5) * 10;
+
+                return penalty;
+            }
+
+            function renderToCanvas(canvas, text) {
+                const encoder = new TextEncoder();
+                const bytes = encoder.encode(text);
+                const version = selectVersion(bytes.length);
+                const dataCodewords = encodeDataCodewords(bytes, version);
+                const finalMessage = buildFinalMessage(dataCodewords, version);
+                const baseMatrix = createMatrix(version);
+                placeDataBits(baseMatrix, finalMessage);
+
+                let bestModules = null;
+                let minPenalty = Infinity;
+
+                for (let mask = 0; mask < 8; mask++) {
+                    const candidate = {
+                        size: baseMatrix.size,
+                        modules: cloneModules(baseMatrix.modules),
+                        isFunc: baseMatrix.isFunc
+                    };
+                    for (let r = 0; r < candidate.size; r++) {
+                        for (let c = 0; c < candidate.size; c++) {
+                            if (!candidate.isFunc[r][c] && maskCondition(mask, r, c)) {
+                                candidate.modules[r][c] ^= 1;
+                            }
+                        }
+                    }
+                    applyFormatAndVersion(candidate, version, mask);
+                    const p = computePenalty(candidate.modules);
+                    if (p < minPenalty) {
+                        minPenalty = p;
+                        bestModules = candidate.modules;
+                    }
+                }
+
+                const size = baseMatrix.size;
+                const quietZone = 3;
+                const totalModules = size + quietZone * 2;
+                const scale = Math.max(4, Math.floor(240 / totalModules));
+                const pxSize = totalModules * scale;
+
+                canvas.width = pxSize;
+                canvas.height = pxSize;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, pxSize, pxSize);
+
+                ctx.fillStyle = '#0f172a';
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        if (bestModules[r][c]) {
+                            ctx.fillRect((c + quietZone) * scale, (r + quietZone) * scale, scale, scale);
+                        }
+                    }
+                }
+            }
+
+            return { renderToCanvas };
+        })();
+
+        /* ==========================================================================
+           Key Derivation & Wi-Fi QR Formatting Helpers
+           ========================================================================== */
         function hexCharToVal(c) {
             const code = c.charCodeAt(0);
             if (code >= 48 && code <= 57) return code - 48;
@@ -896,9 +1577,26 @@
             return String(code).padStart(8, '0');
         }
 
+        function escapeWifiQrField(str) {
+            return String(str || '').replace(/([\\;,:"])/g, '\\$1');
+        }
+
+        function buildWifiQrPayload(ssid, password, encType) {
+            // Standard Wi-Fi QR Code format:
+            // WPA2 -> T:WPA
+            // WPA3 -> T:SAE
+            const qrAuthType = encType === 'WPA3' ? 'SAE' : 'WPA';
+            return `WIFI:T:${qrAuthType};S:${escapeWifiQrField(ssid)};P:${escapeWifiQrField(password)};;`;
+        }
+
+        /* ==========================================================================
+           UI Controller
+           ========================================================================== */
         document.addEventListener('DOMContentLoaded', () => {
             const DEFAULT_UUID = '00112233445566778899aabbccddeeff';
             const DEFAULT_SN   = 'UA011-EFNyymm0001';
+
+            let currentEncryption = 'WPA2';
 
             const inputAesKey        = document.getElementById('inputAesKey');
             const inputSerialNumber  = document.getElementById('inputSerialNumber');
@@ -908,6 +1606,13 @@
 
             const outputSimplePwd    = document.getElementById('outputSimplePwd');
             const outputDefaultPwd   = document.getElementById('outputDefaultPwd');
+
+            const outputWifiSsid     = document.getElementById('outputWifiSsid');
+            const outputWifiKey      = document.getElementById('outputWifiKey');
+            const wifiEncBadge       = document.getElementById('wifiEncBadge');
+            const wifiQrPayloadText  = document.getElementById('wifiQrPayloadText');
+            const wifiQrCanvas       = document.getElementById('wifiQrCanvas');
+            const encOptionButtons   = document.querySelectorAll('.enc-option');
 
             const btnRevealUuid      = document.getElementById('btnRevealUuid');
             const iconEyeOpen        = document.getElementById('iconEyeOpen');
@@ -922,6 +1627,9 @@
 
             const btnCopySimple      = document.getElementById('btnCopySimple');
             const btnCopyDefault     = document.getElementById('btnCopyDefault');
+            const btnCopySsid        = document.getElementById('btnCopySsid');
+            const btnCopyWifiKey     = document.getElementById('btnCopyWifiKey');
+            const btnDownloadQr      = document.getElementById('btnDownloadQr');
             const btnCopyShareUrl    = document.getElementById('btnCopyShareUrl');
             const btnDownloadHtml    = document.getElementById('btnDownloadHtml');
 
@@ -971,6 +1679,23 @@
                     btnRevealUuid.classList.remove('active');
                 }
             }
+
+            function setEncryptionType(enc) {
+                currentEncryption = enc === 'WPA3' ? 'WPA3' : 'WPA2';
+                encOptionButtons.forEach(btn => {
+                    const isSelected = btn.dataset.enc === currentEncryption;
+                    btn.classList.toggle('active', isSelected);
+                    btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+                });
+                wifiEncBadge.textContent = `${currentEncryption} Auto Connect`;
+            }
+
+            encOptionButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setEncryptionType(btn.dataset.enc);
+                    updatePasswords();
+                });
+            });
 
             btnRevealUuid.addEventListener('pointerdown', (e) => {
                 if (e.button !== undefined && e.button !== 0) return;
@@ -1042,6 +1767,16 @@
 
                 outputSimplePwd.textContent  = simplePwd;
                 outputDefaultPwd.textContent = defaultPwd;
+
+                // Update Wi-Fi SSID, Security Key, Encryption Type, and QR Code
+                const wifiSsid = `E-FANER_${snVal}`;
+                const wifiPayload = buildWifiQrPayload(wifiSsid, simplePwd, currentEncryption);
+
+                outputWifiSsid.textContent    = wifiSsid;
+                outputWifiKey.textContent     = simplePwd;
+                wifiQrPayloadText.textContent = wifiPayload;
+
+                QRCodeGen.renderToCanvas(wifiQrCanvas, wifiPayload);
             }
 
             function generateRandomUuid() {
@@ -1100,12 +1835,16 @@
 
                 const urlUuid = getParam(['uuid', 'key', 'aes_key', 'aes_key_string']);
                 const urlSn   = getParam(['sn', 'serial', 'serialnumber', 'serial_number']);
+                const urlEnc  = getParam(['enc', 'encryption', 'security']);
 
                 if (urlUuid) {
                     inputAesKey.value = urlUuid.trim().slice(0, 32);
                 }
                 if (urlSn) {
                     inputSerialNumber.value = urlSn.slice(0, 32);
+                }
+                if (urlEnc && urlEnc.toUpperCase() === 'WPA3') {
+                    setEncryptionType('WPA3');
                 }
             }
 
@@ -1144,6 +1883,25 @@
                 copyToClipboard(outputDefaultPwd.textContent, 'DEFAULT_PWD');
             });
 
+            btnCopySsid.addEventListener('click', () => {
+                copyToClipboard(outputWifiSsid.textContent, 'Wi-Fi SSID');
+            });
+
+            btnCopyWifiKey.addEventListener('click', () => {
+                copyToClipboard(outputWifiKey.textContent, 'Security Key');
+            });
+
+            btnDownloadQr.addEventListener('click', () => {
+                const snSafe = (inputSerialNumber.value || 'device').replace(/[^a-zA-Z0-9_-]/g, '_');
+                const a = document.createElement('a');
+                a.href = wifiQrCanvas.toDataURL('image/png');
+                a.download = `WIFI_E-FANER_${snSafe}_${currentEncryption}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast('Downloaded Wi-Fi QR Code PNG');
+            });
+
             btnCopyShareUrl.addEventListener('click', () => {
                 const url = `${getBaseUrl()}?uuid=${encodeURIComponent(inputAesKey.value.trim())}&sn=${encodeURIComponent(inputSerialNumber.value)}`;
                 copyToClipboard(url, 'Share Link');
@@ -1168,6 +1926,7 @@
             });
 
             setUuidVisibility(false);
+            setEncryptionType('WPA2');
             applyUrlParameters();
             updatePasswords();
         });
