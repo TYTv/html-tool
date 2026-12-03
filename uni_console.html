@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UNI CONSOLE</title>
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #111827;
+      --text-muted: #5c6b82;
+      --border-light: #dde3ec;
+      --brand-primary: #0f766e;
+      --brand-primary-hover: #115e59;
+      --brand-accent: #0284c7;
+      --brand-accent-hover: #0369a1;
+      --submit-bg: #f59e0b;
+      --submit-hover: #d97706;
+      --terminal-bg: #0b1220;
+      --terminal-fg: #34d399;
+      --sec-header-bg: #e6f4ea;
+      --sec-header-fg: #14532d;
+      --key-bg: #fef9c3;
+      --key-fg: #1e293b;
+      --mod-key-bg: #fb923c;
+      --mod-val-bg: #fff7ed;
+      --mod-border: #ea580c;
+      --radius-card: 12px;
+      --radius-ctrl: 8px;
+      --shadow-card: 0 6px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 36px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .page-container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* Header card and UNI CONSOLE logo */
+    .header-card {
+      background: var(--bg-card);
+      padding: 16px 22px;
+      border-radius: var(--radius-card);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .logo-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-mark {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-wordmark {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #0b1324;
+      line-height: 1.2;
+    }
+
+    .url-param-badge {
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      padding: 20px 22px;
+      border-radius: var(--radius-card);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .card.is-hidden-card {
+      display: none;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .card-header.collapsed {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .card-top-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .card-top-bar.collapsed {
+      margin-bottom: 0;
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--text-main);
+      font-size: 1.18rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h2::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      border-radius: 2px;
+      background: var(--brand-primary);
+    }
+
+    /* Small, low-profile collapse button */
+    .collapse-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      font-size: 10px;
+      color: #94a3b8;
+      background-color: transparent;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+    }
+
+    .collapse-btn:hover {
+      color: #475569;
+      background-color: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .collapse-arrow {
+      display: inline-block;
+      transition: transform 0.2s ease;
+      line-height: 1;
+    }
+
+    .collapse-btn[aria-expanded="false"] .collapse-arrow {
+      transform: rotate(-90deg);
+    }
+
+    .collapsible-body.is-hidden {
+      display: none;
+    }
+
+    /* Always 2-column live telemetry tiles with enlarged typography & no units */
+    .meter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .meter-tile {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .meter-tile:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+    }
+
+    .meter-tile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .meter-dot-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .meter-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #16a34a;
+      box-shadow: 0 0 8px rgba(22, 163, 74, 0.5);
+      flex-shrink: 0;
+    }
+
+    .meter-label {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .meter-value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-end;
+    }
+
+    .meter-value {
+      font-size: 40px;
+      font-weight: 800;
+      color: #0f172a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      word-break: break-all;
+    }
+
+    .meter-footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    input[type="text"],
+    textarea.json-input,
+    select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-ctrl);
+      font-size: 14px;
+      color: var(--text-main);
+      background-color: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input[type="text"]:focus,
+    textarea.json-input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--brand-accent);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+
+    input[type="text"]:disabled,
+    select:disabled {
+      background-color: #e2e8f0;
+      color: #64748b;
+      border-color: #cbd5e1;
+      cursor: not-allowed;
+      opacity: 1;
+    }
+
+    .input-group input[type="text"] {
+      flex: 1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    textarea.json-input {
+      height: 112px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background-color: var(--bg-subtle);
+      margin-bottom: 12px;
+      resize: vertical;
+    }
+
+    button {
+      padding: 9px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-radius: var(--radius-ctrl);
+      cursor: pointer;
+      background-color: var(--brand-accent);
+      color: #ffffff;
+      white-space: nowrap;
+      transition: background-color 0.15s, transform 0.05s;
+    }
+
+    button:hover {
+      background-color: var(--brand-accent-hover);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    button.btn-primary {
+      background-color: var(--brand-primary);
+    }
+
+    button.btn-primary:hover {
+      background-color: var(--brand-primary-hover);
+    }
+
+    button.clear-btn {
+      background-color: #ffffff;
+      color: var(--text-muted);
+      border-color: var(--border-light);
+      margin-top: 10px;
+    }
+
+    button.clear-btn:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    button.submit-btn {
+      display: block;
+      width: 250px;
+      margin: 22px auto 4px;
+      padding: 12px 18px;
+      font-size: 15px;
+      background-color: var(--submit-bg);
+      color: #111827;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    }
+
+    button.submit-btn:hover {
+      background-color: var(--submit-hover);
+    }
+
+    .rx-header {
+      margin-top: 18px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .rx-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #eef2f6;
+      color: #475569;
+      border: 1px solid #d8e0ea;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    .rx-badge .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .rx-badge.active {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #86efac;
+    }
+
+    .rx-badge.active .dot {
+      background: #16a34a;
+      box-shadow: 0 0 8px rgba(22, 163, 74, 0.8);
+    }
+
+    #rxBox {
+      width: 100%;
+      height: 150px;
+      border: 1px solid #1e293b;
+      border-radius: var(--radius-ctrl);
+      padding: 12px;
+      overflow-y: auto;
+      background: var(--terminal-bg);
+      color: var(--terminal-fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .section-title {
+      background: var(--sec-header-bg);
+      color: var(--sec-header-fg);
+      text-align: left;
+      font-size: 1.02rem;
+      font-weight: 700;
+      padding: 10px 14px;
+      margin: 18px 0 0;
+      border: 1px solid var(--border-light);
+      border-bottom: none;
+      border-radius: var(--radius-ctrl) var(--radius-ctrl) 0 0;
+    }
+
+    .section-title:first-child {
+      margin-top: 4px;
+    }
+
+    table.cfg-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border-radius: 0 0 var(--radius-ctrl) var(--radius-ctrl);
+      overflow: hidden;
+    }
+
+    table.cfg-table td {
+      border: 1px solid var(--border-light);
+      padding: 7px 12px;
+      vertical-align: middle;
+      word-break: break-word;
+    }
+
+    table.cfg-table td.key-cell {
+      width: 38%;
+      background: var(--key-bg);
+      color: var(--key-fg);
+      font-weight: 600;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    table.cfg-table td.val-cell {
+      width: 62%;
+      background: #ffffff;
+    }
+
+    table.cfg-table td.val-cell.readonly-val {
+      background: #f1f5f9;
+    }
+
+    tr.row-modified td.key-cell {
+      background: var(--mod-key-bg);
+      color: #111827;
+    }
+
+    tr.row-modified td.val-cell {
+      background: var(--mod-val-bg);
+    }
+
+    input.is-modified,
+    select.is-modified {
+      border-color: var(--mod-border);
+      background-color: #fffbeb;
+      font-weight: 600;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 14px 10px 28px;
+      }
+      .meter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .meter-tile {
+        padding: 12px 12px;
+        gap: 8px;
+      }
+      .meter-label {
+        font-size: 15px;
+      }
+      .meter-value {
+        font-size: 26px;
+      }
+      .meter-footer {
+        font-size: 12px;
+      }
+      .card, .header-card {
+        padding: 14px;
+      }
+      .input-group {
+        flex-direction: column;
+      }
+      button.submit-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="page-container">
+    <header class="header-card">
+      <div class="logo-lockup">
+        <div class="logo-mark" aria-hidden="true">
+          <svg width="44" height="44" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M72 21L10 47V57L72 83V69.5L26 52L72 34.5V21Z" fill="#231815"/>
+            <polygon points="72,49 95,49 91,60 68,60" fill="#4cb848"/>
+          </svg>
+        </div>
+        <span class="logo-wordmark">UNI CONSOLE(Cloud)</span>
+      </div>
+      <span class="url-param-badge" id="urlParamBadge" style="display:none;"></span>
+    </header>
+
+    <!-- 1. Collapsible CPS Meter live telemetry card -->
+    <section class="card" id="cpsMeterCard">
+      <div class="card-header" id="header_cpsMeterCard">
+        <h2>CPS Meter</h2>
+        <button type="button" class="collapse-btn" id="btn_cpsMeterCard" aria-expanded="true" onclick="toggleCard('cpsMeterCard')">
+          <span class="collapse-arrow">▼</span>
+        </button>
+      </div>
+
+      <div class="collapsible-body" id="body_cpsMeterCard">
+        <div class="meter-grid" id="meterGrid"></div>
+
+        <div class="meter-footer">
+          <span id="lastJsonRxTimeText">Last Packet: --:--:--</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Collapsible Control Console dynamic JSON table -->
+    <section class="card" id="jsonTableCard">
+      <div class="card-header" id="header_jsonTableCard">
+        <h2>Control Console</h2>
+        <button type="button" class="collapse-btn" id="btn_jsonTableCard" aria-expanded="true" onclick="toggleCard('jsonTableCard')">
+          <span class="collapse-arrow">▼</span>
+        </button>
+      </div>
+      <div class="collapsible-body" id="body_jsonTableCard">
+        <div id="tablesContainer"></div>
+        <button class="submit-btn" id="submitJsonBtn" style="display:none;" onclick="submitJsonConfig()">Submit</button>
+      </div>
+    </section>
+
+    <!-- 3. Collapsible UART terminal (hidden by default unless ?show=uart) -->
+    <section class="card is-hidden-card" id="uartTerminalCard">
+      <div class="card-top-bar" id="header_uartTerminalCard">
+        <button type="button" class="collapse-btn" id="btn_uartTerminalCard" aria-expanded="true" onclick="toggleCard('uartTerminalCard')">
+          <span class="collapse-arrow">▼</span>
+        </button>
+      </div>
+
+      <div class="collapsible-body" id="body_uartTerminalCard">
+        <div class="input-group">
+          <input type="text" id="txInput" onkeypress="if(event.key==='Enter') sendUart()">
+          <button class="btn-primary" onclick="sendUart()">Send</button>
+        </div>
+
+        <textarea class="json-input" id="jsonPasteBox"></textarea>
+        <button onclick="sendJsonPacket()">Send JSON</button>
+
+        <div class="rx-header">
+          <span class="field-label" style="margin:0;">RX</span>
+          <span class="rx-badge" id="uartRxBadge">
+            <span class="dot"></span>
+            <span id="uartRxStateText">Idle</span>
+          </span>
+        </div>
+        <div id="rxBox"></div>
+        <button class="clear-btn" onclick="clearBox()">Clear Log</button>
+        <div class="status" id="statusText">Ready</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function bootstrapRemoteConsole() {
+      const REMOTE_URL = 'https://tytv.github.io/html-tool/uni_console.html';
+      const TIMEOUT_MS = 1500;
+
+      if (window.__UNI_REMOTE_BOOTSTRAP_DONE__) return;
+      if (window.location.href.startsWith(REMOTE_URL)) return;
+
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), TIMEOUT_MS) : null;
+
+      fetch(REMOTE_URL, {
+        method: 'GET',
+        cache: 'no-store',
+        mode: 'cors',
+        signal: controller ? controller.signal : undefined
+      })
+        .then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.text();
+        })
+        .then(html => {
+          if (!html || !/<html[\s>]/i.test(html) || window.__UNI_REMOTE_BOOTSTRAP_DONE__) return;
+          window.__UNI_REMOTE_BOOTSTRAP_DONE__ = true;
+
+          try {
+            const currentUrl = new URL(window.location.href);
+            const remoteUrlObj = new URL(REMOTE_URL);
+            currentUrl.searchParams.forEach((val, key) => {
+              if (!remoteUrlObj.searchParams.has(key)) {
+                remoteUrlObj.searchParams.set(key, val);
+              }
+            });
+            if (window.history && typeof window.history.replaceState === 'function') {
+              window.history.replaceState(null, '', remoteUrlObj.pathname + remoteUrlObj.search + remoteUrlObj.hash);
+            }
+          } catch (_) {}
+
+          document.open();
+          document.write(html);
+          document.close();
+        })
+        .catch(() => {
+          // Offline or unreachable: stay on local console
+        })
+        .finally(() => {
+          if (timer) clearTimeout(timer);
+        });
+    })();
+
+    const rxBox = document.getElementById('rxBox');
+    const statusText = document.getElementById('statusText');
+    const tablesContainer = document.getElementById('tablesContainer');
+    const submitJsonBtn = document.getElementById('submitJsonBtn');
+    const uartRxBadge = document.getElementById('uartRxBadge');
+    const uartRxStateText = document.getElementById('uartRxStateText');
+    const lastJsonRxTimeText = document.getElementById('lastJsonRxTimeText');
+    const meterGrid = document.getElementById('meterGrid');
+    const urlParamBadge = document.getElementById('urlParamBadge');
+
+    const MAX_FIELD_PARAM_LENGTH = 64;
+    const RESERVED_QUERY_KEYS = new Set([
+      'card',
+      'view',
+      'show',
+      'hide',
+      'section',
+      'poll'
+    ]);
+
+    const CARD_ALIAS_MAP = {
+      'meter': 'cpsMeterCard',
+      'cps': 'cpsMeterCard',
+      'cpsmetercard': 'cpsMeterCard',
+      'console': 'jsonTableCard',
+      'table': 'jsonTableCard',
+      'jsontablecard': 'jsonTableCard',
+      'uart': 'uartTerminalCard',
+      'terminal': 'uartTerminalCard',
+      'uartterminalcard': 'uartTerminalCard'
+    };
+
+    function normalizeFieldName(name) {
+      return String(name ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s_-]+/g, ' ');
+    }
+
+    function sanitizeFieldParamValue(rawVal) {
+      return String(rawVal ?? '').trim().slice(0, MAX_FIELD_PARAM_LENGTH);
+    }
+
+    function parseUrlQueryOptions() {
+      const params = new URLSearchParams(window.location.search);
+      const rawCard = (params.get('card') || params.get('view') || '').trim().toLowerCase();
+      const rawShow = (params.get('show') || '').trim().toLowerCase();
+      const rawHide = (params.get('hide') || '').trim().toLowerCase();
+      const sectionFilter = (params.get('section') || '').trim().toLowerCase();
+      const pollMsRaw = Number(params.get('poll'));
+      const pollIntervalMs = Number.isFinite(pollMsRaw) && pollMsRaw >= 300 ? pollMsRaw : 1200;
+
+      const fieldParams = [];
+      const seenNormNames = new Set();
+      for (const [rawKey, rawVal] of params.entries()) {
+        const cleanKey = String(rawKey ?? '').trim();
+        if (!cleanKey) continue;
+        const lowerKey = cleanKey.toLowerCase();
+        if (RESERVED_QUERY_KEYS.has(lowerKey)) continue;
+
+        const normName = normalizeFieldName(cleanKey);
+        if (!normName || seenNormNames.has(normName)) continue;
+        seenNormNames.add(normName);
+
+        fieldParams.push({
+          rawName: cleanKey,
+          normName,
+          value: sanitizeFieldParamValue(rawVal),
+          consumed: false
+        });
+      }
+
+      const shownCards = new Set();
+      if (rawShow) {
+        rawShow.split(',').forEach(token => {
+          const mapped = CARD_ALIAS_MAP[token.trim()];
+          if (mapped) shownCards.add(mapped);
+        });
+      }
+
+      const hiddenCards = new Set();
+      if (rawHide) {
+        rawHide.split(',').forEach(token => {
+          const mapped = CARD_ALIAS_MAP[token.trim()];
+          if (mapped) hiddenCards.add(mapped);
+        });
+      }
+
+      const focusCard = CARD_ALIAS_MAP[rawCard] || null;
+      return {
+        focusCard,
+        shownCards,
+        hiddenCards,
+        sectionFilter,
+        pollIntervalMs,
+        fieldParams,
+        hasAny: Boolean(focusCard || shownCards.size > 0 || hiddenCards.size > 0 || sectionFilter || pollIntervalMs !== 1200)
+      };
+    }
+
+    const queryOptions = parseUrlQueryOptions();
+
+    function applyUrlLayoutOptions() {
+      const standardCards = ['cpsMeterCard', 'jsonTableCard', 'uartTerminalCard'];
+      standardCards.forEach(cardId => {
+        const cardEl = document.getElementById(cardId);
+        if (!cardEl) return;
+
+        let shouldHide = (cardId === 'uartTerminalCard') ? !queryOptions.shownCards.has('uartTerminalCard') : false;
+
+        if (queryOptions.shownCards.has(cardId)) {
+          shouldHide = false;
+        }
+        if (queryOptions.hiddenCards.has(cardId)) {
+          shouldHide = true;
+        }
+        if (queryOptions.focusCard) {
+          shouldHide = (cardId !== queryOptions.focusCard);
+        }
+        cardEl.classList.toggle('is-hidden-card', shouldHide);
+      });
+
+      if (queryOptions.hasAny && urlParamBadge) {
+        const tags = [];
+        if (queryOptions.focusCard) tags.push(`view=${queryOptions.focusCard}`);
+        if (queryOptions.shownCards.size > 0) tags.push(`show=${Array.from(queryOptions.shownCards).join(',')}`);
+        if (queryOptions.hiddenCards.size > 0) tags.push(`hide=${Array.from(queryOptions.hiddenCards).join(',')}`);
+        if (queryOptions.sectionFilter) tags.push(`section=${queryOptions.sectionFilter}`);
+        if (queryOptions.pollIntervalMs !== 1200) tags.push(`poll=${queryOptions.pollIntervalMs}ms`);
+        if (tags.length > 0) {
+          urlParamBadge.textContent = tags.join(' | ');
+          urlParamBadge.style.display = 'inline-block';
+        }
+      }
+    }
+
+    const DEFAULT_CPS_METER = {
+      'Voltage': '0',
+      'Current': '0',
+      'Power': '0',
+      'Temperature': '0',
+      'Power Consumption': '0',
+      'Input Energy': '0'
+    };
+
+    const AUTO_SYSINFO_KEYS = new Set([
+      'WiFi MAC Address',
+      'WiFi IP',
+      'WiFi GATEWAY',
+      'WiFi MASK',
+      'WiFi BSSID'
+    ]);
+
+    const SYSINFO_PLACEHOLDERS = new Set([
+      '',
+      'FFFFFFFFFFFF',
+      '000000000000',
+      '255.255.255.255',
+      '0.0.0.0'
+    ]);
+
+    let systemInfoMap = {};
+    let currentJsonData = null;
+    let lastBufferRaw = '';
+    let autoSubmittedForJsonRaw = null;
+    let isSubmittingConfig = false;
+    let pendingJsonRaw = null;
+    let isSelectInteracting = false;
+    let activeSelectEl = null;
+    let rxIdleTimer = null;
+    let totalRxBytes = 0;
+
+    function normalizeSysInfoKey(key) {
+      return String(key || '').trim();
+    }
+
+    function isAutoSysInfoField(key) {
+      return AUTO_SYSINFO_KEYS.has(normalizeSysInfoKey(key));
+    }
+
+    function isDateTimeKey(key) {
+      return normalizeSysInfoKey(key) === 'Date/Time';
+    }
+
+    function getAutoSysInfoValue(key) {
+      const cleanKey = normalizeSysInfoKey(key);
+      if (!AUTO_SYSINFO_KEYS.has(cleanKey)) return null;
+      if (!(cleanKey in systemInfoMap)) return null;
+      const val = String(systemInfoMap[cleanKey] ?? '').trim();
+      if (SYSINFO_PLACEHOLDERS.has(val.toUpperCase())) return null;
+      return val;
+    }
+
+    function clearConsumedUrlParams(rawNames) {
+      if (!Array.isArray(rawNames) || rawNames.length === 0) return;
+      if (!window.history || typeof window.history.replaceState !== 'function') return;
+
+      const url = new URL(window.location.href);
+      const targetLowerSet = new Set(rawNames.map(n => String(n).toLowerCase()));
+      let modified = false;
+
+      for (const key of Array.from(url.searchParams.keys())) {
+        if (targetLowerSet.has(key.toLowerCase())) {
+          url.searchParams.delete(key);
+          modified = true;
+        }
+      }
+
+      if (!modified) return;
+      const nextSearch = url.searchParams.toString();
+      const nextUrl = `${url.pathname}${nextSearch ? '?' + nextSearch : ''}${url.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+
+    function applyQueryParamsToRenderedTableOnce() {
+      const activeParams = queryOptions.fieldParams.filter(p => !p.consumed);
+      if (activeParams.length === 0) return;
+
+      const controls = Array.from(tablesContainer.querySelectorAll('input:not(:disabled), select:not(:disabled)'));
+      if (controls.length === 0) return;
+
+      let appliedCount = 0;
+      const consumedRawNames = [];
+
+      activeParams.forEach(param => {
+        const matchedControls = controls.filter(el =>
+          normalizeFieldName(el.dataset.key) === param.normName
+        );
+        if (matchedControls.length === 0) return;
+
+        matchedControls.forEach(el => {
+          const targetVal = param.value;
+          if (el.tagName === 'SELECT') {
+            const hasOption = Array.from(el.options).some(opt => opt.value === targetVal);
+            if (!hasOption) {
+              const optEl = document.createElement('option');
+              optEl.value = targetVal;
+              optEl.textContent = targetVal;
+              el.appendChild(optEl);
+            }
+          }
+          el.value = targetVal;
+          updateModifiedStyle(el, el.closest('tr'));
+          appliedCount++;
+        });
+
+        param.consumed = true;
+        consumedRawNames.push(param.rawName);
+      });
+
+      if (consumedRawNames.length > 0) {
+        clearConsumedUrlParams(consumedRawNames);
+      }
+
+      if (appliedCount > 0) {
+        submitJsonConfig({ isAuto: true });
+      }
+    }
+
+    function applySystemInfoToJsonData(data) {
+      if (!data || typeof data !== 'object') return false;
+      let changed = false;
+
+      Object.entries(data).forEach(([sectionName, sectionObj]) => {
+        if (!sectionObj || typeof sectionObj !== 'object' || Array.isArray(sectionObj)) return;
+        Object.keys(sectionObj).forEach(key => {
+          if (!isAutoSysInfoField(key)) return;
+          const autoVal = getAutoSysInfoValue(key);
+          if (autoVal === null) return;
+
+          if (Array.isArray(sectionObj[key])) {
+            if (sectionObj[key].length > 0 && String(sectionObj[key][0] ?? '') !== autoVal) {
+              sectionObj[key][0] = autoVal;
+              changed = true;
+            }
+          } else if (String(sectionObj[key] ?? '') !== autoVal) {
+            sectionObj[key] = autoVal;
+            changed = true;
+          }
+        });
+      });
+
+      return changed;
+    }
+
+    function applyDateTimeToJsonData(data, nowStr) {
+      if (!data || typeof data !== 'object') return;
+
+      Object.entries(data).forEach(([sectionName, sectionObj]) => {
+        if (!sectionObj || typeof sectionObj !== 'object' || Array.isArray(sectionObj)) return;
+        Object.keys(sectionObj).forEach(key => {
+          if (!isDateTimeKey(key)) return;
+          if (Array.isArray(sectionObj[key])) {
+            if (sectionObj[key].length > 0) {
+              sectionObj[key][0] = nowStr;
+            }
+          } else {
+            sectionObj[key] = nowStr;
+          }
+        });
+      });
+    }
+
+    function applySystemInfoToRenderedControls() {
+      if (hasModifiedTableFields()) return false;
+      let changed = false;
+
+      tablesContainer.querySelectorAll('input, select').forEach(el => {
+        if (!isAutoSysInfoField(el.dataset.key)) return;
+        const autoVal = getAutoSysInfoValue(el.dataset.key);
+        if (autoVal === null) return;
+
+        if (el.tagName === 'SELECT') {
+          const hasOption = Array.from(el.options).some(opt => opt.value === autoVal);
+          if (!hasOption) {
+            const optEl = document.createElement('option');
+            optEl.value = autoVal;
+            optEl.textContent = autoVal;
+            el.appendChild(optEl);
+          }
+        }
+
+        if (el.value !== autoVal) {
+          el.value = autoVal;
+          el.dataset.initVal = autoVal;
+          updateModifiedStyle(el, el.closest('tr'));
+          changed = true;
+        }
+      });
+
+      return changed;
+    }
+
+    function triggerAutoSubmitIfNeeded(sourceRaw) {
+      if (isSubmittingConfig || !currentJsonData) return false;
+      if (autoSubmittedForJsonRaw === sourceRaw) return false;
+
+      autoSubmittedForJsonRaw = sourceRaw;
+      submitJsonConfig({ isAuto: true });
+      return true;
+    }
+
+    function pollSystemInfo() {
+      return fetch('/api/sysinfo')
+        .then(res => res.ok ? res.json() : null)
+        .then(info => {
+          if (!info || typeof info !== 'object') return;
+          systemInfoMap = { ...systemInfoMap, ...info };
+
+          let changed = false;
+          if (currentJsonData) {
+            changed = applySystemInfoToJsonData(currentJsonData) || changed;
+          }
+          changed = applySystemInfoToRenderedControls() || changed;
+
+          if (changed && lastBufferRaw) {
+            triggerAutoSubmitIfNeeded(lastBufferRaw);
+          }
+        })
+        .catch(() => {});
+    }
+
+    function setSelectInteracting(active, selectEl = null) {
+      isSelectInteracting = active;
+      activeSelectEl = active ? selectEl : null;
+
+      if (!active && pendingJsonRaw !== null) {
+        const queuedRaw = pendingJsonRaw;
+        pendingJsonRaw = null;
+        if (queuedRaw !== lastBufferRaw && !hasModifiedTableFields()) {
+          tryRenderJsonFromRaw(queuedRaw);
+        }
+      }
+    }
+
+    document.addEventListener('pointerup', () => {
+      if (isSelectInteracting && document.activeElement !== activeSelectEl) {
+        setSelectInteracting(false);
+      }
+    });
+
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (!hasModifiedTableFields() && pendingJsonRaw !== null && pendingJsonRaw !== lastBufferRaw) {
+          const queuedRaw = pendingJsonRaw;
+          pendingJsonRaw = null;
+          tryRenderJsonFromRaw(queuedRaw);
+        }
+      }, 0);
+    });
+
+    function isReadonlyKey(key) {
+      return typeof key === 'string' && key.endsWith(' ');
+    }
+
+    function formatDisplayValue(raw) {
+      if (raw === undefined || raw === null) return '';
+      const val = Array.isArray(raw) ? raw[0] : raw;
+      return String(val ?? '');
+    }
+
+    function renderCpsMeterTiles(meterObj) {
+      if (!meterGrid || !meterObj || typeof meterObj !== 'object') return;
+      const entries = Object.entries(meterObj);
+      if (entries.length === 0) return;
+
+      meterGrid.innerHTML = '';
+      entries.forEach(([key, rawVal]) => {
+        const tile = document.createElement('div');
+        tile.className = 'meter-tile';
+
+        const top = document.createElement('div');
+        top.className = 'meter-tile-top';
+
+        const dotWrap = document.createElement('span');
+        dotWrap.className = 'meter-dot-wrap';
+
+        const dot = document.createElement('span');
+        dot.className = 'meter-dot';
+
+        const label = document.createElement('span');
+        label.className = 'meter-label';
+        label.textContent = key;
+
+        dotWrap.appendChild(dot);
+        dotWrap.appendChild(label);
+        top.appendChild(dotWrap);
+
+        const valRow = document.createElement('div');
+        valRow.className = 'meter-value-row';
+
+        const valEl = document.createElement('span');
+        valEl.className = 'meter-value';
+        valEl.textContent = formatDisplayValue(rawVal);
+
+        valRow.appendChild(valEl);
+        tile.appendChild(top);
+        tile.appendChild(valRow);
+        meterGrid.appendChild(tile);
+      });
+    }
+
+    function formatClockText() {
+      return new Date().toLocaleTimeString('en-US');
+    }
+
+    function recordLastJsonRxTime() {
+      if (lastJsonRxTimeText) {
+        lastJsonRxTimeText.textContent = `Last Packet: ${formatClockText()}`;
+      }
+    }
+
+    function toggleCard(cardId) {
+      const btn = document.getElementById('btn_' + cardId);
+      const body = document.getElementById('body_' + cardId);
+      const header = document.getElementById('header_' + cardId);
+      if (!btn || !body || !header) return;
+
+      const isExpanded = btn.getAttribute('aria-expanded') === 'true';
+      const nextExpanded = !isExpanded;
+      btn.setAttribute('aria-expanded', String(nextExpanded));
+      body.classList.toggle('is-hidden', !nextExpanded);
+      header.classList.toggle('collapsed', !nextExpanded);
+    }
+
+    function updateCpsMeterFromObject(sourceObj) {
+      if (!sourceObj || typeof sourceObj !== 'object') return false;
+      const meterObj = sourceObj['CPS Meter'] || sourceObj.cps_meter;
+      if (!meterObj || typeof meterObj !== 'object' || Array.isArray(meterObj)) return false;
+
+      renderCpsMeterTiles(meterObj);
+      return true;
+    }
+
+    function tryParseCpsMeterFromText(rawText) {
+      if (!rawText) return;
+      const start = rawText.indexOf('{');
+      const end = rawText.lastIndexOf('}');
+      if (start === -1 || end <= start) return;
+
+      try {
+        const parsed = JSON.parse(rawText.slice(start, end + 1));
+        updateCpsMeterFromObject(parsed);
+        recordLastJsonRxTime();
+      } catch (_) {
+        // Wait for complete JSON
+      }
+    }
+
+    function notifyUartDataArrived(byteCount) {
+      totalRxBytes += byteCount;
+      uartRxBadge.classList.add('active');
+      uartRxStateText.textContent = `+${byteCount} B (${totalRxBytes} B)`;
+
+      if (rxIdleTimer) clearTimeout(rxIdleTimer);
+      rxIdleTimer = setTimeout(() => {
+        uartRxBadge.classList.remove('active');
+        uartRxStateText.textContent = `Idle (${totalRxBytes} B)`;
+      }, 1500);
+    }
+
+    function postPayload(rawText, label) {
+      statusText.textContent = `Sending (${label})`;
+      return fetch('/api/uart', {
+        method: 'POST',
+        body: rawText
+      })
+      .then(res => {
+        if (res.ok) {
+          statusText.textContent = `${label} OK (${formatClockText()})`;
+          pollJsonBuffer();
+          return true;
+        } else {
+          statusText.textContent = `${label} Failed (HTTP ${res.status})`;
+          return false;
+        }
+      })
+      .catch(() => {
+        statusText.textContent = 'Connection Failed';
+        return false;
+      });
+    }
+
+    function sendUart() {
+      const input = document.getElementById('txInput');
+      const text = input.value;
+      if (!text) return;
+      postPayload(text + '\r\n', 'Send').then(ok => {
+        if (ok) input.value = '';
+      });
+    }
+
+    function sendJsonPacket() {
+      const box = document.getElementById('jsonPasteBox');
+      const raw = box.value.trim();
+      if (!raw) return;
+      postPayload(raw, 'JSON');
+    }
+
+    function pollJsonBuffer() {
+      fetch('/api/json')
+        .then(res => res.ok ? res.text() : '')
+        .then(raw => tryRenderJsonFromRaw(raw))
+        .catch(() => {});
+    }
+
+    let isPolling = false;
+
+    setInterval(() => {
+      if (isPolling) return;
+      isPolling = true;
+
+      Promise.all([
+        fetch('/api/uart').then(res => res.ok ? res.text() : '').catch(() => ''),
+        fetch('/api/json').then(res => res.ok ? res.text() : '').catch(() => ''),
+        pollSystemInfo()
+      ]).then(([uartData, jsonRaw]) => {
+        if (uartData && uartData.length > 0) {
+          rxBox.textContent += uartData;
+          rxBox.scrollTop = rxBox.scrollHeight;
+          notifyUartDataArrived(uartData.length);
+          tryParseCpsMeterFromText(uartData);
+        }
+        if (jsonRaw && jsonRaw !== lastBufferRaw) {
+          tryRenderJsonFromRaw(jsonRaw);
+        }
+      }).finally(() => {
+        isPolling = false;
+      });
+    }, queryOptions.pollIntervalMs);
+
+    function hasFocusedTableField() {
+      const active = document.activeElement;
+      if (!active || active === document.body) return false;
+      if (!tablesContainer.contains(active)) return false;
+      if (active.disabled) return false;
+      return active.matches('input, select, textarea');
+    }
+
+    function hasModifiedTableFields() {
+      if (hasFocusedTableField()) return true;
+      return tablesContainer.querySelectorAll('input:not(:disabled).is-modified, select:not(:disabled).is-modified, tr:not([data-readonly="1"]).row-modified').length > 0;
+    }
+
+    function tryRenderJsonFromRaw(jsonRaw) {
+      if (!jsonRaw || jsonRaw === lastBufferRaw) return;
+      const start = jsonRaw.indexOf('{');
+      const end = jsonRaw.lastIndexOf('}');
+      if (start === -1 || end <= start) return;
+
+      try {
+        const parsed = JSON.parse(jsonRaw.slice(start, end + 1));
+        updateCpsMeterFromObject(parsed);
+        recordLastJsonRxTime();
+
+        if (isSelectInteracting) {
+          pendingJsonRaw = jsonRaw;
+          return;
+        }
+
+        if (hasModifiedTableFields()) {
+          pendingJsonRaw = jsonRaw;
+          statusText.textContent = hasFocusedTableField()
+            ? `Field focused; table update paused (${formatClockText()})`
+            : `Unsaved table edits; update paused (${formatClockText()})`;
+          return;
+        }
+
+        lastBufferRaw = jsonRaw;
+        pendingJsonRaw = null;
+        const sysInfoChanged = applySystemInfoToJsonData(parsed);
+        applyDateTimeToJsonData(parsed, getFormattedNow());
+        currentJsonData = parsed;
+        renderJsonTables(parsed);
+        applyQueryParamsToRenderedTableOnce();
+
+        if (sysInfoChanged) {
+          triggerAutoSubmitIfNeeded(jsonRaw);
+        }
+      } catch (e) {
+        // Wait for valid JSON
+      }
+    }
+
+    function clearBox() {
+      rxBox.textContent = '';
+      totalRxBytes = 0;
+      if (rxIdleTimer) clearTimeout(rxIdleTimer);
+      uartRxBadge.classList.remove('active');
+      uartRxStateText.textContent = 'Idle';
+    }
+
+    function updateModifiedStyle(el, tr) {
+      if (el.disabled) return;
+      const initVal = el.dataset.initVal ?? '';
+      const changed = el.value !== initVal;
+      el.classList.toggle('is-modified', changed);
+      if (tr) tr.classList.toggle('row-modified', changed);
+    }
+
+    function getFormattedNow() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    function renderJsonTables(data) {
+      if (!data || typeof data !== 'object') return;
+      tablesContainer.innerHTML = '';
+      let renderedSections = 0;
+
+      Object.entries(data).forEach(([sectionName, sectionObj]) => {
+        if (!sectionObj || typeof sectionObj !== 'object' || Array.isArray(sectionObj)) return;
+        if (queryOptions.sectionFilter && !sectionName.toLowerCase().includes(queryOptions.sectionFilter)) {
+          return;
+        }
+        renderedSections++;
+
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'section-title';
+        titleDiv.textContent = sectionName;
+        tablesContainer.appendChild(titleDiv);
+
+        const table = document.createElement('table');
+        table.className = 'cfg-table';
+        const tbody = document.createElement('tbody');
+
+        Object.entries(sectionObj).forEach(([key, val]) => {
+          const readonlyField = isReadonlyKey(key);
+          const autoSysVal = getAutoSysInfoValue(key);
+          const tr = document.createElement('tr');
+          if (readonlyField) {
+            tr.dataset.readonly = '1';
+          }
+
+          const tdKey = document.createElement('td');
+          tdKey.className = 'key-cell';
+          tdKey.textContent = key;
+
+          const tdVal = document.createElement('td');
+          tdVal.className = readonlyField ? 'val-cell readonly-val' : 'val-cell';
+
+          let controlEl;
+          let initVal = '';
+
+          if (Array.isArray(val)) {
+            const rawCurrentVal = val[0] ?? '';
+            const currentVal = autoSysVal !== null ? autoSysVal : rawCurrentVal;
+            initVal = String(currentVal);
+            const options = val.slice(1).filter(opt => opt !== '');
+
+            if (options.length > 0) {
+              const select = document.createElement('select');
+              select.dataset.section = sectionName;
+              select.dataset.key = key;
+              select.dataset.type = 'array';
+
+              const allOpts = options.includes(currentVal) ? options : [currentVal, ...options];
+              allOpts.forEach(opt => {
+                const optionEl = document.createElement('option');
+                optionEl.value = opt;
+                optionEl.textContent = opt;
+                if (opt === currentVal) optionEl.selected = true;
+                select.appendChild(optionEl);
+              });
+
+              select.addEventListener('pointerdown', () => setSelectInteracting(true, select));
+              select.addEventListener('mousedown', () => setSelectInteracting(true, select));
+              select.addEventListener('focus', () => setSelectInteracting(true, select));
+              select.addEventListener('keydown', (e) => {
+                if (['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Escape'].includes(e.key)) {
+                  setSelectInteracting(true, select);
+                }
+              });
+              select.addEventListener('blur', () => setSelectInteracting(false));
+
+              controlEl = select;
+            } else {
+              const input = document.createElement('input');
+              input.type = 'text';
+              input.value = currentVal;
+              input.dataset.section = sectionName;
+              input.dataset.key = key;
+              input.dataset.type = 'array0';
+              controlEl = input;
+            }
+          } else {
+            const isDateTimeField = isDateTimeKey(key);
+            let initialValue = val ?? '';
+            if (autoSysVal !== null) {
+              initialValue = autoSysVal;
+            } else if (isDateTimeField) {
+              initialValue = getFormattedNow();
+            }
+            initVal = String(initialValue);
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = initialValue;
+            input.dataset.section = sectionName;
+            input.dataset.key = key;
+            input.dataset.type = 'scalar';
+            if (isDateTimeField && autoSysVal === null) {
+              input.dataset.autoDatetime = '1';
+            }
+            controlEl = input;
+          }
+
+          controlEl.dataset.initVal = initVal;
+
+          if (readonlyField) {
+            controlEl.disabled = true;
+          } else {
+            controlEl.addEventListener('input', () => {
+              if (controlEl.dataset.autoDatetime === '1') {
+                delete controlEl.dataset.autoDatetime;
+              }
+              updateModifiedStyle(controlEl, tr);
+            });
+            controlEl.addEventListener('change', () => {
+              updateModifiedStyle(controlEl, tr);
+              if (controlEl.tagName === 'SELECT') {
+                setSelectInteracting(false);
+              }
+            });
+          }
+
+          tdVal.appendChild(controlEl);
+          tr.appendChild(tdKey);
+          tr.appendChild(tdVal);
+          tbody.appendChild(tr);
+        });
+
+        table.appendChild(tbody);
+        tablesContainer.appendChild(table);
+      });
+
+      submitJsonBtn.style.display = renderedSections > 0 ? 'block' : 'none';
+    }
+
+    function submitJsonConfig(options = {}) {
+      if (!currentJsonData || isSubmittingConfig) return;
+      const isAuto = Boolean(options && options.isAuto);
+      isSubmittingConfig = true;
+
+      const clone = JSON.parse(JSON.stringify(currentJsonData));
+
+      tablesContainer.querySelectorAll('input:not(:disabled), select:not(:disabled)').forEach(el => {
+        const sec = el.dataset.section;
+        const key = el.dataset.key;
+        const type = el.dataset.type;
+        if (!clone[sec] || !(key in clone[sec])) return;
+
+        const nextVal = el.value;
+        if (type === 'array' || type === 'array0') {
+          if (Array.isArray(clone[sec][key]) && clone[sec][key].length > 0) {
+            clone[sec][key][0] = nextVal;
+          }
+        } else {
+          clone[sec][key] = nextVal;
+        }
+      });
+
+      const packedJson = JSON.stringify(clone);
+      lastBufferRaw = packedJson;
+      currentJsonData = clone;
+      updateCpsMeterFromObject(clone);
+      recordLastJsonRxTime();
+
+      submitJsonBtn.disabled = true;
+      submitJsonBtn.textContent = isAuto ? 'Auto Submitting...' : 'Sending...';
+
+      postPayload(packedJson, isAuto ? 'Auto JSON Update' : 'JSON Update').then(ok => {
+        if (!ok) {
+          isSubmittingConfig = false;
+          submitJsonBtn.disabled = false;
+          submitJsonBtn.textContent = 'Submit';
+          return;
+        }
+
+        tablesContainer.querySelectorAll('input:not(:disabled), select:not(:disabled)').forEach(el => {
+          el.dataset.initVal = el.value;
+          updateModifiedStyle(el, el.closest('tr'));
+        });
+
+        if (isAuto) {
+          isSubmittingConfig = false;
+          submitJsonBtn.disabled = false;
+          submitJsonBtn.textContent = 'Submit';
+          return;
+        }
+
+        let remainSec = 3;
+        submitJsonBtn.textContent = `3s`;
+        statusText.textContent = `3s`;
+
+        const reloadTimer = setInterval(() => {
+          remainSec--;
+          if (remainSec > 0) {
+            submitJsonBtn.textContent = `${remainSec}s`;
+            statusText.textContent = `${remainSec}s`;
+          } else {
+            clearInterval(reloadTimer);
+            location.reload();
+          }
+        }, 1000);
+      });
+    }
+
+    applyUrlLayoutOptions();
+    renderCpsMeterTiles(DEFAULT_CPS_METER);
+    pollSystemInfo();
+    setInterval(() => {
+      const nowStr = getFormattedNow();
+      document.querySelectorAll('input[data-auto-datetime="1"]').forEach(input => {
+        if (document.activeElement === input) return;
+        input.value = nowStr;
+        input.dataset.initVal = nowStr;
+      });
+    }, 1000);
+  </script>
+</body>
+</html>
