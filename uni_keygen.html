@@ -245,6 +245,17 @@
             border-color: #6ee7b7;
         }
 
+        .btn-soft-sky {
+            background-color: var(--ev-sky-soft);
+            border-color: var(--ev-sky-border);
+            color: var(--ev-sky);
+        }
+
+        .btn-soft-sky:hover {
+            background-color: #e0f2fe;
+            border-color: #7dd3fc;
+        }
+
         .input-wrapper {
             position: relative;
             display: flex;
@@ -542,6 +553,14 @@
             align-items: center;
             justify-content: space-between;
             gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .wifi-item-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
         }
 
         .wifi-item-label {
@@ -603,6 +622,13 @@
             background-color: #ffffff;
             color: var(--efaner-green-hover);
             border-color: var(--efaner-green-border);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        }
+
+        .portal-mode-option.active {
+            background-color: #ffffff;
+            color: var(--ev-sky);
+            border-color: var(--ev-sky-border);
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
         }
 
@@ -964,7 +990,7 @@
             <div class="output-header">
                 <div class="output-title-wrap">
                     <span class="output-title">DEVICE WEB PORTAL &amp; QR CODE</span>
-                    <span class="pill-badge pill-sky">Fixed Gateway URL</span>
+                    <span id="portalModeBadge" class="pill-badge pill-sky">MFG Mode</span>
                 </div>
                 <div class="field-actions">
                     <button type="button" id="btnDownloadPortalQr" class="btn btn-soft-green">
@@ -989,19 +1015,38 @@
                 <div class="wifi-fields">
                     <div class="wifi-item">
                         <div class="wifi-item-top">
-                            <span class="wifi-item-label">Configuration URL</span>
-                            <button type="button" id="btnCopyPortalUrl" class="btn btn-sm">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                                </svg>
-                                <span>Copy URL</span>
-                            </button>
+                            <span class="wifi-item-label">Portal Mode</span>
                         </div>
-                        <div id="outputPortalUrl" class="wifi-value-box">http://192.168.1.1/</div>
+                        <div class="enc-segmented" role="radiogroup" aria-label="Portal URL Mode">
+                            <button type="button" class="enc-option portal-mode-option" data-portal-mode="USER" role="radio" aria-checked="false">USER</button>
+                            <button type="button" class="enc-option portal-mode-option" data-portal-mode="DIST" role="radio" aria-checked="false">DIST</button>
+                            <button type="button" class="enc-option portal-mode-option active" data-portal-mode="MFG" role="radio" aria-checked="true">MFG</button>
+                        </div>
                     </div>
 
-                    <div class="wifi-payload-preview">URL QR Payload: http://192.168.1.1/</div>
+                    <div class="wifi-item">
+                        <div class="wifi-item-top">
+                            <span class="wifi-item-label">Configuration URL</span>
+                            <div class="wifi-item-actions">
+                                <button type="button" id="btnCopyPortalUrl" class="btn btn-sm">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                    </svg>
+                                    <span>Copy URL</span>
+                                </button>
+                                <button type="button" id="btnOpenPortalUrl" class="btn btn-sm btn-soft-sky">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                        <polyline points="15 3 21 3 21 9"></polyline>
+                                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                                    </svg>
+                                    <span>Open URL</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="outputPortalUrl" class="wifi-value-box">http://192.168.1.1/?PIN CODE=********************************</div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -1430,17 +1475,14 @@
                 const { size, modules } = matrix;
                 const fmt = FORMAT_INFO_M[maskPattern];
 
-                // Top-left format info: bit 14 (MSB) at (8,0) -> bit 0 (LSB) at (0,8)
                 for (let i = 0; i < 6; i++) modules[8][i] = (fmt >>> (14 - i)) & 1;
                 modules[8][7] = (fmt >>> 8) & 1;
                 modules[8][8] = (fmt >>> 7) & 1;
                 modules[7][8] = (fmt >>> 6) & 1;
                 for (let i = 0; i < 6; i++) modules[5 - i][8] = (fmt >>> (5 - i)) & 1;
 
-                // Bottom-left vertical (7 bits: bit 14 -> bit 8), preserving dark module at (size - 8, 8)
                 for (let i = 0; i < 7; i++) modules[size - 1 - i][8] = (fmt >>> (14 - i)) & 1;
 
-                // Top-right horizontal (8 bits: bit 7 -> bit 0)
                 for (let i = 0; i < 8; i++) modules[8][size - 8 + i] = (fmt >>> (7 - i)) & 1;
 
                 if (version >= 7) {
@@ -1588,7 +1630,7 @@
         })();
 
         /* ==========================================================================
-           Key Derivation & Wi-Fi QR Formatting Helpers
+           Key Derivation & Wi-Fi / Portal QR Formatting Helpers
            ========================================================================== */
         function hexCharToVal(c) {
             const code = c.charCodeAt(0);
@@ -1657,15 +1699,37 @@
         }
 
         function buildWifiQrPayload(ssid, password, encType, isHidden = false) {
-            // Standard Wi-Fi QR Code format:
-            // WEP  -> T:WEP
-            // WPA2 -> T:WPA
-            // WPA3 -> T:SAE
             let qrAuthType = 'WPA';
             if (encType === 'WEP') qrAuthType = 'WEP';
             else if (encType === 'WPA3') qrAuthType = 'SAE';
             const hiddenFlag = isHidden ? 'true' : 'false';
             return `WIFI:T:${qrAuthType};S:${escapeWifiQrField(ssid)};P:${escapeWifiQrField(password)};H:${hiddenFlag};;`;
+        }
+
+        function buildPortalUrl(mode, simplePwd, defaultPwd) {
+            const base = 'http://192.168.1.1/?PIN CODE=';
+            switch (mode) {
+                case 'DIST':
+                    return `${base}${simplePwd}`;
+                case 'USER':
+                    return base;
+                case 'MFG':
+                default:
+                    return `${base}${defaultPwd}`;
+            }
+        }
+
+        function buildMaskedPortalUrl(mode, simplePwd, defaultPwd) {
+            const base = 'http://192.168.1.1/?PIN CODE=';
+            switch (mode) {
+                case 'DIST':
+                    return `${base}${'*'.repeat(String(simplePwd || '').length)}`;
+                case 'USER':
+                    return base;
+                case 'MFG':
+                default:
+                    return `${base}${'*'.repeat(String(defaultPwd || '').length)}`;
+            }
         }
 
         /* ==========================================================================
@@ -1676,44 +1740,54 @@
             const DEFAULT_SN   = 'UA011-EFNyymm0001';
 
             let currentEncryption = 'WPA2';
+            let currentPortalMode = 'MFG';
+            let currentPortalUrl  = '';
 
-            const inputAesKey        = document.getElementById('inputAesKey');
-            const inputSerialNumber  = document.getElementById('inputSerialNumber');
-            const uuidCounter        = document.getElementById('uuidCounter');
-            const snCounter          = document.getElementById('snCounter');
-            const keyValidationBadge = document.getElementById('keyValidationBadge');
+            const inputAesKey           = document.getElementById('inputAesKey');
+            const inputSerialNumber     = document.getElementById('inputSerialNumber');
+            const uuidCounter           = document.getElementById('uuidCounter');
+            const snCounter             = document.getElementById('snCounter');
+            const keyValidationBadge    = document.getElementById('keyValidationBadge');
 
-            const outputSimplePwd    = document.getElementById('outputSimplePwd');
-            const outputDefaultPwd   = document.getElementById('outputDefaultPwd');
+            const outputSimplePwd       = document.getElementById('outputSimplePwd');
+            const outputDefaultPwd      = document.getElementById('outputDefaultPwd');
 
-            const outputWifiSsid     = document.getElementById('outputWifiSsid');
-            const outputWifiKey      = document.getElementById('outputWifiKey');
-            const wifiEncBadge       = document.getElementById('wifiEncBadge');
-            const wifiQrPayloadText  = document.getElementById('wifiQrPayloadText');
-            const wifiQrCanvas       = document.getElementById('wifiQrCanvas');
-            const encOptionButtons   = document.querySelectorAll('.enc-option');
+            const outputWifiSsid        = document.getElementById('outputWifiSsid');
+            const outputWifiKey         = document.getElementById('outputWifiKey');
+            const wifiEncBadge          = document.getElementById('wifiEncBadge');
+            const wifiQrPayloadText     = document.getElementById('wifiQrPayloadText');
+            const wifiQrCanvas          = document.getElementById('wifiQrCanvas');
+            const encOptionButtons      = document.querySelectorAll('.enc-option[data-enc]');
 
-            const btnRevealUuid      = document.getElementById('btnRevealUuid');
-            const iconEyeOpen        = document.getElementById('iconEyeOpen');
-            const iconEyeClosed      = document.getElementById('iconEyeClosed');
-            const revealLabel        = document.getElementById('revealLabel');
+            const portalModeBadge       = document.getElementById('portalModeBadge');
+            const portalModeButtons     = document.querySelectorAll('.portal-mode-option');
+            const outputPortalUrl       = document.getElementById('outputPortalUrl');
+            const portalQrCanvas        = document.getElementById('portalQrCanvas');
+            const btnCopyPortalUrl      = document.getElementById('btnCopyPortalUrl');
+            const btnOpenPortalUrl      = document.getElementById('btnOpenPortalUrl');
+            const btnDownloadPortalQr   = document.getElementById('btnDownloadPortalQr');
 
-            const btnDefaultKey      = document.getElementById('btnDefaultKey');
-            const btnRandomKey       = document.getElementById('btnRandomKey');
+            const btnRevealUuid         = document.getElementById('btnRevealUuid');
+            const iconEyeOpen           = document.getElementById('iconEyeOpen');
+            const iconEyeClosed         = document.getElementById('iconEyeClosed');
+            const revealLabel           = document.getElementById('revealLabel');
 
-            const btnDefaultSn       = document.getElementById('btnDefaultSn');
-            const btnRandomSn        = document.getElementById('btnRandomSn');
+            const btnDefaultKey         = document.getElementById('btnDefaultKey');
+            const btnRandomKey          = document.getElementById('btnRandomKey');
 
-            const btnCopySimple      = document.getElementById('btnCopySimple');
-            const btnCopyDefault     = document.getElementById('btnCopyDefault');
-            const btnCopySsid        = document.getElementById('btnCopySsid');
-            const btnCopyWifiKey     = document.getElementById('btnCopyWifiKey');
-            const btnDownloadQr      = document.getElementById('btnDownloadQr');
-            const btnCopyShareUrl    = document.getElementById('btnCopyShareUrl');
-            const btnDownloadHtml    = document.getElementById('btnDownloadHtml');
+            const btnDefaultSn          = document.getElementById('btnDefaultSn');
+            const btnRandomSn           = document.getElementById('btnRandomSn');
 
-            const toastNotification  = document.getElementById('toastNotification');
-            const toastMessage       = document.getElementById('toastMessage');
+            const btnCopySimple         = document.getElementById('btnCopySimple');
+            const btnCopyDefault        = document.getElementById('btnCopyDefault');
+            const btnCopySsid           = document.getElementById('btnCopySsid');
+            const btnCopyWifiKey        = document.getElementById('btnCopyWifiKey');
+            const btnDownloadQr         = document.getElementById('btnDownloadQr');
+            const btnCopyShareUrl       = document.getElementById('btnCopyShareUrl');
+            const btnDownloadHtml       = document.getElementById('btnDownloadHtml');
+
+            const toastNotification     = document.getElementById('toastNotification');
+            const toastMessage          = document.getElementById('toastMessage');
 
             let toastTimer = null;
 
@@ -1770,9 +1844,29 @@
                 wifiEncBadge.textContent = `${currentEncryption} Auto Connect`;
             }
 
+            function setPortalMode(mode) {
+                const upper = String(mode || '').toUpperCase();
+                currentPortalMode = (upper === 'USER' || upper === 'DIST') ? upper : 'MFG';
+                portalModeButtons.forEach(btn => {
+                    const isSelected = btn.dataset.portalMode === currentPortalMode;
+                    btn.classList.toggle('active', isSelected);
+                    btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+                });
+                if (portalModeBadge) {
+                    portalModeBadge.textContent = `${currentPortalMode} Mode`;
+                }
+            }
+
             encOptionButtons.forEach(btn => {
                 btn.addEventListener('click', () => {
                     setEncryptionType(btn.dataset.enc);
+                    updatePasswords();
+                });
+            });
+
+            portalModeButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setPortalMode(btn.dataset.portalMode);
                     updatePasswords();
                 });
             });
@@ -1857,6 +1951,15 @@
                 wifiQrPayloadText.textContent = wifiPayload;
 
                 QRCodeGen.renderToCanvas(wifiQrCanvas, wifiPayload);
+
+                // Update Device Web Portal URL (masked display) and QR Code (full URL)
+                currentPortalUrl = buildPortalUrl(currentPortalMode, simplePwd, defaultPwd);
+                if (outputPortalUrl) {
+                    outputPortalUrl.textContent = buildMaskedPortalUrl(currentPortalMode, simplePwd, defaultPwd);
+                }
+                if (portalQrCanvas) {
+                    QRCodeGen.renderToCanvas(portalQrCanvas, currentPortalUrl);
+                }
             }
 
             function generateRandomUuid() {
@@ -1896,6 +1999,18 @@
                 return 'uni_keygen.html';
             }
 
+            function clearUrlQueryAndHash() {
+                if (!window.history || typeof window.history.replaceState !== 'function') return;
+                const { protocol, pathname, search, hash } = window.location;
+                if ((protocol === 'http:' || protocol === 'https:' || protocol === 'file:') && (search || hash)) {
+                    try {
+                        window.history.replaceState(null, document.title, pathname);
+                    } catch (err) {
+                        // Ignore history restrictions on restricted environments
+                    }
+                }
+            }
+
             function applyUrlParameters() {
                 const searchParams = new URLSearchParams(window.location.search);
                 const hashStr = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
@@ -1913,9 +2028,10 @@
                     return null;
                 };
 
-                const urlUuid = getParam(['uuid', 'key', 'aes_key', 'aes_key_string']);
-                const urlSn   = getParam(['sn', 'serial', 'serialnumber', 'serial_number']);
-                const urlEnc  = getParam(['enc', 'encryption', 'security']);
+                const urlUuid  = getParam(['uuid', 'key', 'aes_key', 'aes_key_string']);
+                const urlSn    = getParam(['sn', 'serial', 'serialnumber', 'serial_number']);
+                const urlEnc   = getParam(['enc', 'encryption', 'security']);
+                const urlPMode = getParam(['portal', 'mode', 'pin_mode']);
 
                 if (urlUuid) {
                     inputAesKey.value = urlUuid.trim().slice(0, 32);
@@ -1929,6 +2045,14 @@
                         setEncryptionType(encUpper);
                     }
                 }
+                if (urlPMode) {
+                    const modeUpper = urlPMode.toUpperCase();
+                    if (modeUpper === 'USER' || modeUpper === 'DIST' || modeUpper === 'MFG') {
+                        setPortalMode(modeUpper);
+                    }
+                }
+
+                clearUrlQueryAndHash();
             }
 
             inputAesKey.addEventListener('input', updatePasswords);
@@ -2008,14 +2132,17 @@
                 showToast('Downloaded uni_keygen.html');
             });
 
-            const FIXED_PORTAL_URL   = 'http://192.168.1.1/';
-            const portalQrCanvas     = document.getElementById('portalQrCanvas');
-            const btnCopyPortalUrl   = document.getElementById('btnCopyPortalUrl');
-            const btnDownloadPortalQr = document.getElementById('btnDownloadPortalQr');
-
             if (btnCopyPortalUrl) {
                 btnCopyPortalUrl.addEventListener('click', () => {
-                    copyToClipboard(FIXED_PORTAL_URL, 'Portal URL');
+                    copyToClipboard(currentPortalUrl, 'Portal URL');
+                });
+            }
+
+            if (btnOpenPortalUrl) {
+                btnOpenPortalUrl.addEventListener('click', () => {
+                    if (currentPortalUrl) {
+                        window.open(currentPortalUrl, '_blank', 'noopener,noreferrer');
+                    }
                 });
             }
 
@@ -2023,21 +2150,19 @@
                 btnDownloadPortalQr.addEventListener('click', () => {
                     const a = document.createElement('a');
                     a.href = portalQrCanvas.toDataURL('image/png');
-                    a.download = 'URL_E-FANER_192_168_1_1.png';
+                    a.download = `URL_E-FANER_192_168_1_1_${currentPortalMode}.png`;
                     document.body.appendChild(a);
                     a.click();
                     document.body.removeChild(a);
-                    showToast('Downloaded URL QR Code PNG');
+                    showToast(`Downloaded ${currentPortalMode} URL QR Code PNG`);
                 });
             }
 
             setUuidVisibility(false);
             setEncryptionType('WPA2');
+            setPortalMode('MFG');
             applyUrlParameters();
             updatePasswords();
-            if (portalQrCanvas) {
-                QRCodeGen.renderToCanvas(portalQrCanvas, FIXED_PORTAL_URL);
-            }
         });
     </script>
 </body>
