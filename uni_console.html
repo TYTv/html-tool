@@ -660,6 +660,53 @@
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), TIMEOUT_MS) : null;
 
+      function applyRemoteHtml(html) {
+        if (!html || typeof DOMParser === 'undefined') return false;
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        if (!doc || !doc.body || doc.body.children.length === 0) return false;
+
+        window.__UNI_REMOTE_BOOTSTRAP_DONE__ = true;
+
+        if (doc.title) {
+          document.title = doc.title;
+        }
+
+        document.querySelectorAll('style[data-remote-style="1"], script[data-remote-script="1"]').forEach(el => el.remove());
+
+        doc.querySelectorAll('style').forEach(styleEl => {
+          const newStyle = document.createElement('style');
+          newStyle.setAttribute('data-remote-style', '1');
+          newStyle.textContent = styleEl.textContent || '';
+          document.head.appendChild(newStyle);
+        });
+
+        const bodyClone = doc.body.cloneNode(true);
+        bodyClone.querySelectorAll('script').forEach(s => s.remove());
+        document.body.innerHTML = bodyClone.innerHTML;
+
+        const scripts = Array.from(doc.querySelectorAll('script'));
+        scripts.forEach(oldScript => {
+          const newScript = document.createElement('script');
+          newScript.setAttribute('data-remote-script', '1');
+
+          Array.from(oldScript.attributes).forEach(attr => {
+            newScript.setAttribute(attr.name, attr.value);
+          });
+
+          if (oldScript.src) {
+            newScript.src = oldScript.src;
+          } else {
+            const code = (oldScript.textContent || '').replace(/bootstrapRemoteConsole\s*\(\s*\)\s*;?/g, '');
+            newScript.textContent = code;
+          }
+
+          document.body.appendChild(newScript);
+        });
+
+        return true;
+      }
+
       fetch(REMOTE_URL, {
         method: 'GET',
         cache: 'no-store',
@@ -671,28 +718,10 @@
           return res.text();
         })
         .then(html => {
-          if (!html || !/<html[\s>]/i.test(html) || window.__UNI_REMOTE_BOOTSTRAP_DONE__) return;
-          window.__UNI_REMOTE_BOOTSTRAP_DONE__ = true;
-
-          try {
-            const currentUrl = new URL(window.location.href);
-            const remoteUrlObj = new URL(REMOTE_URL);
-            currentUrl.searchParams.forEach((val, key) => {
-              if (!remoteUrlObj.searchParams.has(key)) {
-                remoteUrlObj.searchParams.set(key, val);
-              }
-            });
-            if (window.history && typeof window.history.replaceState === 'function') {
-              window.history.replaceState(null, '', remoteUrlObj.pathname + remoteUrlObj.search + remoteUrlObj.hash);
-            }
-          } catch (_) {}
-
-          document.open();
-          document.write(html);
-          document.close();
+          applyRemoteHtml(html);
         })
         .catch(() => {
-          // Offline or unreachable: stay on local console
+          // Offline, timeout, or CORS error: keep running local console
         })
         .finally(() => {
           if (timer) clearTimeout(timer);
