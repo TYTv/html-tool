@@ -1,0 +1,1835 @@
+﻿<!DOCTYPE html>
+<!--
+================================================================================
+  Lite/Pure Setup Tool v1.0.0  —  HTML version (rewritten from original C# WinForms "InputBox")
+================================================================================
+  Features:
+    * Connect to serial port via browser Web Serial API (COM PORT), 9600 baud, 8N1, no flow control
+    * Communicate with Lite/Pure EVSE via Modbus RTU (slave=1, CRC16/0xA001) communication
+    * Read/set CsID, URL, PortNumber, TimeZone, MaxCurrent, ConfigMode, 
+      OCPP TLS, SerialNumber, Language, GridV, InstallSetting, CpUniqueID…
+    * Save, RTC sync, EventLog ops, RFID card mgmt
+    * Firmware version + Sha256 read
+
+  ★ this version「no password required to open」:
+      - no password needed to open page, no login popup
+      - no app-level password check (removed original hardcoded password + password field)
+      - no ROOT / admin two roles, all panels (Settings + RFID) always visible
+      - device-level login「changed to automatic」, does not require user password:
+        STM32H7 reference firmware Modbus_W_PassWordForGUI requires fPassWordForGUI=true to allow
+        registers; but it sends two keys unauthenticated to anyone reading 0x0200 , sothis versionafter connecting
+        automatically read 0x0200 get key → write 0x0200 complete login, user need not know password。
+        if firmware has removed this check, this step failing does not block。
+      - removed original app-level hardcoded password + manual PassKey flow
+
+  Browser requirements:
+      - must use a browser supporting Web Serial API  (Chrome / Edge 89+, Chromium)
+      - must be in secure context (secure context) to open:
+          http://localhost or https:// both work; directly file:// when opened,
+          Chrome 通常也允許serial port, if it fails, use a local HTTP server, e.g.:
+              python -m http.server 8000   →  open http://localhost:8000
+      - serial portrequires user-gesture authorization (「Select COM PORT」or「Connect」button)
+
+  Differences from original (fixed):
+      * original comboBox lists system COM ports + PnP device names; Web Serial cannot in-page
+        列舉未授權serial port, and cannot get "COM3" such names, 改列出已授權serial port +
+        USB VID/PID, + system picker。
+      * original "Erase Flash" has a bug (wrongly sets fDefaultEVSE_0102_Response, and never sets
+        fEraseFlash_0103_Response, response handler never runs); this version已fixed。
+      * originalreads URL only 27 bytes then discards, causing URL truncation; this versionreads full length。
+      * original uses fixed-length blocking read + interleaved scheduling prone to confusion; this versionimplemented
+        async buffer + CRC verification + timeout + stepwise await, protocol bytes unchanged。
+
+  original C# source kept in InputBox/ directory, this file does not modify original。
+================================================================================
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNI MODBUS</title>
+<style>
+  /* ==========================================================================
+     UNI MODBUS — Clean Corporate Design (matches E-Faner style system)
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+    --bg-canvas: #f4f7f9;
+    --bg-card: #ffffff;
+    --bg-subtle: #f8fafc;
+    --bg-input: #ffffff;
+    --bg-output: #f1f5f9;
+    --border-card: #e2e8f0;
+    --border-input: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    /* E-Faner Emerald / Green & EV Sky / Teal Accents */
+    --efaner-green: #009944;
+    --efaner-green-hover: #007a36;
+    --efaner-green-soft: #ecfdf3;
+    --efaner-green-border: #a7f3d0;
+    --ev-teal: #0d9488;
+    --ev-teal-soft: #f0fdfa;
+    --ev-teal-border: #99f6e4;
+    --ev-sky: #0284c7;
+    --ev-sky-soft: #f0f9ff;
+    --ev-sky-border: #bae6fd;
+
+    --status-warn-bg: #fffbeb;
+    --status-warn-text: #b45309;
+    --status-warn-border: #fde68a;
+    --status-err-bg: #fef2f2;
+    --status-err-text: #b91c1c;
+    --status-err-border: #fecaca;
+
+    --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --shadow-btn: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  datalist { display: none; }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(circle at 14% 8%, rgba(0, 153, 68, 0.06) 0%, transparent 42%),
+      radial-gradient(circle at 86% 88%, rgba(2, 132, 199, 0.05) 0%, transparent 42%),
+      linear-gradient(to right, rgba(203, 213, 225, 0.28) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(203, 213, 225, 0.28) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding: 1.5rem 1rem 3rem;
+    font-size: 14px;
+  }
+
+  .top-accent-bar {
+    position: fixed; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--efaner-green) 0%, var(--ev-teal) 55%, var(--ev-sky) 100%);
+    z-index: 40;
+  }
+
+  /* 整體寬度縮減三分之一: max-width ~1100 -> ~733 (2/3); 手機 max-width:100% */
+  .container { max-width: 733px; margin: 0.5rem auto 0; display: flex; flex-direction: column; gap: 1.25rem; }
+
+  /* header / brand */
+  h1, .brand-title {
+    font-size: 1.45rem; font-weight: 800; letter-spacing: 0.04em;
+    color: var(--text-primary); line-height: 1.2; margin: 0;
+  }
+  .header { background-color: var(--bg-card); border: 1px solid var(--border-card); border-radius: 16px; padding: 1.1rem 1.4rem; box-shadow: var(--shadow-card); }
+  .brand { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; }
+  .brand-logo { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .brand-tag { font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.02em; }
+  .brand-tag::before { content: ""; }
+
+  /* cards */
+  fieldset, .card, .bar {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    min-width: 0; max-width: 100%;
+  }
+  fieldset { padding: 1.4rem; }
+  fieldset.settings, fieldset.rfid { background-color: var(--bg-card); }   /* no green/cyan background */
+  legend { font-weight: 700; padding: 0 6px; color: var(--text-primary); }
+
+  .bar { padding: 1.1rem 1.4rem; margin-bottom: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+  .bar label { font-weight: 600; }
+  .note { font-size: 12px; color: var(--text-muted); }
+  .panels { display: block; margin-bottom: 0; }
+
+  /* layout: name on left | input on right | button最右 */
+  /* only item name+輸入/dropdown -> two columns left-right; 有button -> .grid3 three columns name|input|button */
+  .grid  { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 0.5rem 0.75rem; align-items: center; }
+  .grid3 { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto; gap: 0.5rem 0.75rem; align-items: center; }
+  .grid > label, .grid3 > label { white-space: nowrap; min-width: 0; font-weight: 600; color: var(--text-primary); max-width: 100%; }
+  .grid input[type="text"], .grid input[type="password"], .grid select, .grid3 input[type="text"], .grid3 input[type="password"], .grid3 select { width: 100%; min-width: 0; }
+  label { max-width: 100%; }
+  .row { margin: 6px 0; }
+
+  /* inputs */
+  input[type="text"], input[type="password"], select, input.list {
+    font-family: var(--font-mono); font-size: 0.95rem; font-weight: 500;
+    background-color: var(--bg-input); color: var(--text-primary);
+    border: 1.5px solid var(--border-input); border-radius: 12px;
+    padding: 0.6rem 0.85rem; outline: none; width: 100%; max-width: 100%; min-width: 0;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  select { font-family: var(--font-sans); }
+  .grid input[type="text"], .grid input[type="password"], .grid select { width: 100%; min-width: 0; }
+  input.wide { width: 100%; max-width: 100%; }
+input[type="text"]:focus, input[type="password"]:focus, select:focus {
+    border-color: var(--efaner-green);
+    box-shadow: 0 0 0 3px rgba(0, 153, 68, 0.14);
+  }
+  input:disabled, input[type="password"]:disabled, select:disabled { background-color: var(--bg-subtle); color: var(--text-muted); opacity: .75; cursor: not-allowed; }
+
+/* 使用者已更動的欄位 -> 變色提醒 (dirty); 程式從裝置讀回不算, 不觸發 input/change */
+input.dirty, input[type="password"].dirty, select.dirty {
+  background-color: var(--status-warn-bg, #fffbeb);
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+}
+input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22); }
+
+  /* buttons */
+  button, .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.38rem;
+    font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600;
+    padding: 0.48rem 0.85rem; border-radius: 10px;
+    border: 1px solid var(--border-input); background-color: #ffffff; color: var(--text-primary);
+    box-shadow: var(--shadow-btn); cursor: pointer; transition: all 0.15s ease;
+    user-select: none; touch-action: manipulation; white-space: nowrap;
+  }
+  button:hover { background-color: var(--bg-subtle); border-color: #94a3b8; }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.primary, button.btn-efaner { background-color: var(--efaner-green); border-color: var(--efaner-green); color: #ffffff; }
+  button.primary:hover, button.btn-efaner:hover { background-color: var(--efaner-green-hover); border-color: var(--efaner-green-hover); color: #ffffff; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rfid-actions { justify-content: flex-end; }
+.right-actions { justify-content: flex-end; }
+
+  .info { margin: 4px 0; }
+  .sub { font-size: 12px; color: var(--text-muted); }
+  .meter-value { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+  hr { border: none; border-top: 1px solid var(--border-card); margin: 0.8rem 0; }
+  fieldset[disabled] { opacity: .55; }
+
+  /* log output */
+  #tLog {
+    width: 100%; min-height: 140px; margin-top: 0.5rem; resize: vertical;
+    font-family: var(--font-mono); font-size: 13px;
+    background-color: var(--bg-output); color: var(--text-primary);
+    border: 1px solid var(--border-card); border-radius: 12px; padding: 0.8rem;
+    white-space: pre; overflow: auto;
+  }
+
+  /* RFID at bottom: 3 column aligned */
+  /* RFID: input box | Add(N) | Del(N); Add 在input box後面 */
+  #rfidRows { margin-top: 10px; display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) auto auto; gap: 6px 8px; align-items: center; }
+  /* Card Number 1~4 label: same format as settings item names (.grid > label) */
+  #rfidRows label { white-space: nowrap; min-width: 0; font-weight: 600; color: var(--text-primary); max-width: 100%; }
+
+  /* PIN counter badge */
+  .counter-badge {
+    font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600;
+    color: var(--text-secondary); background-color: var(--bg-subtle);
+    border: 1px solid var(--border-card); border-radius: 8px; padding: 0.28rem 0.55rem; white-space: nowrap;
+  }
+  /* connection bar: name left, input on right, button最右 */
+  .barrow { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) auto; gap: 0.5rem 0.75rem; align-items: center; width: 100%; }
+  .barrow label { white-space: nowrap; }
+  .barrow select, .barrow input { width: 100%; min-width: 0; max-width: 100%; }
+  /* PIN row: label | input | count + permission | Show, all on one line */
+  #pinRow { grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) auto auto; }
+  #cPin { max-width: 320px; }
+.bargroup { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-self: end; justify-content: flex-end; }
+  
+
+  /* prevent children overflowing container */
+  body, fieldset, .grid, .grid3, .bar, #rfidRows { overflow-x: hidden; }
+  img { max-width: 100%; }
+
+  .corporate-footer { margin-top: 0.35rem; padding-top: 1rem; border-top: 1px solid var(--border-card); text-align: center; font-size: 0.78rem; font-weight: 500; color: var(--text-muted); letter-spacing: 0.02em; }
+
+  /* ---------- responsive: desktop landscape + mobile portrait ---------- */
+  @media (min-width: 700px) {
+    .grid  { grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); }
+    .grid3 { grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) auto; }
+  }
+  @media (max-width: 720px) { .container { max-width: 100%; } }
+  @media (max-width: 560px) {
+    body { padding: 10px; font-size: 14px; }
+    h1, .brand-title { font-size: 1.2rem; }
+    /* keep name left | input on right (two cols) or name left | input on right | button最右 (three columns); only reduce spacing */
+    .grid, .grid3 { gap: 4px 6px; }
+    .bar { gap: 6px; }
+    .bar label { width: 100%; }
+    #rfidRows { grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto auto; }
+    #rfidRows button { width: 100%; }
+    .actions { gap: 6px; }
+    .actions button { flex: 1 1 auto; }
+    fieldset { padding: 1rem; }
+    .barrow { gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="top-accent-bar" aria-hidden="true"></div>
+<div class="container">
+
+<header class="header">
+  <div class="brand">
+    <div class="brand-logo" aria-hidden="true">
+      <svg width="44" height="44" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M72 21L10 47V57L72 83V69.5L26 52L72 34.5V21Z" fill="#231815"/>
+        <polygon points="72,49 95,49 91,60 68,60" fill="#4cb848"/>
+      </svg>
+    </div>
+    <h1 class="brand-title">UNI MODBUS</h1>
+  </div>
+</header>
+
+<!-- ================= connection bar (no password) ================= -->
+<div class="bar">
+  <!-- PIN permission: name left, input on right, button最右 (STM32H7 three levels; no input=USER read-only; open啟no password) -->
+  <div class="barrow" id="pinRow">
+    <label for="cPin">PIN Code</label>
+    <input type="password" id="cPin" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <span class="bargroup">
+      <span id="pinCount" class="counter-badge">0 / 32</span>
+      <span id="lPerm" class="sub">User(USER)</span>
+    </span>
+    <button type="button" id="bPinShow" class="pin-toggle" title="Press and hold to show PIN">Show</button>
+  </div>
+  <!-- COM PORT: name left, input on right, button最右 -->
+  <div class="barrow">
+    <label for="cPort">COM PORT</label>
+    <select id="cPort" title="Authorized serial ports"></select>
+    <span class="bargroup">
+      <label class="sub" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" id="kRawLog"> Raw log</label>
+      <label class="sub" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" id="kMeter"> Meter</label>
+      <button id="bConnect" type="button" class="primary">Connect</button>
+    </span>
+  </div>
+</div>
+
+<div class="panels">
+
+  <!-- ================= settings panel (original groupBox1) ================= -->
+  <fieldset class="settings" id="settingsPanel">
+    <legend>Settings</legend>
+
+    <div class="grid">
+      <!-- SerialNumber in first field -->
+      <label for="cSerialNumber">Serial Number</label>
+      <input type="text" id="cSerialNumber" maxlength="32" class="wide" autocomplete="off">
+
+      <label for="lFwVer">Firmware Version</label>
+      <input type="text" id="lFwVer" disabled autocomplete="off">
+
+      <label for="lSha256">Firmware SHA256</label>
+      <input type="text" id="lSha256" disabled autocomplete="off">
+
+      <label for="cCsID">CSID</label>
+      <input type="text" id="cCsID" maxlength="16" class="wide" autocomplete="off">
+
+      <label for="cCpUniqueID">Unique ID</label>
+      <input type="text" id="cCpUniqueID" maxlength="78" class="wide" autocomplete="off">
+
+      <label for="cURL">URL</label>
+      <input type="text" id="cURL" maxlength="60" class="wide" autocomplete="off">
+
+      <label for="cPortNumber">Port Number</label>
+      <input type="text" id="cPortNumber" maxlength="5" autocomplete="off">
+
+      <label for="cTimeZone">Time Zone</label>
+      <input type="text" id="cTimeZone" class="list" list="tzList" maxlength="8" autocomplete="off">
+      <datalist id="tzList"></datalist>
+
+      <label for="kTLS">TLS</label>
+      <select id="kTLS"><option value=""></option><option value="0">Disable</option><option value="1">Enable</option></select>
+
+      <label for="cGridV">Grid Voltage</label>
+      <input type="text" id="cGridV" maxlength="3" autocomplete="off">
+
+      <label for="cMaxCurrent">Max Current</label>
+      <input type="text" id="cMaxCurrent" maxlength="3" autocomplete="off">
+
+      <label for="cConfigMode">Startup Mode</label>
+      <select id="cConfigMode">
+        <option value="0"></option>
+        <option value="1">PnC</option>
+        <option value="4">RFID</option>
+        <option value="8">QR</option>
+        <option value="18">RFID+QR</option>
+      </select>
+
+      <label for="kGroundMonitor">Ground Monitor</label>
+      <select id="kGroundMonitor"><option value=""></option><option value="0">Disable</option><option value="1">Enable</option></select>
+
+      <label for="kMcuSelfTest">MCU Self Test</label>
+      <select id="kMcuSelfTest"><option value=""></option><option value="0">Disable</option><option value="1">Enable</option></select>
+
+      <label for="kRelayWelding">Relay Welding</label>
+      <select id="kRelayWelding"><option value=""></option><option value="0">Disable</option><option value="1">Enable</option></select>
+    </div>
+
+    <hr>
+    <div class="grid">
+      <label for="cLanguage">Language</label>
+      <select id="cLanguage">
+        <option value=""></option>
+        <option value="0">English</option>
+        <option value="1">Traditional Chinese</option>
+      </select>
+
+      <label for="cRtc">Date Time</label>
+      <input type="text" id="cRtc" disabled autocomplete="off" title="Local current time (HTML device)">
+    </div>
+
+    <hr>
+    <div class="grid3">
+      <label for="cAdvanced">Advanced Options</label>
+      <select id="cAdvanced">
+        <option value=""></option>
+        <option value="reset">Reset System</option>
+        <option value="datetime">Date Time Update</option>
+        <option value="upload">Event Log Upload</option>
+        <option value="clear">Event Log Clear</option>
+        <option value="default">Restore Factory Default</option>
+        <option value="erase">Clear Memory</option>
+      </select>
+      <button type="button" id="bSendAdvanced">Send</button>
+    </div>
+
+    <hr>
+    <div class="actions right-actions">
+      <button type="button" id="bGetAll" class="primary">Get All</button>
+      <button type="button" id="bSave">Save</button>
+    </div>
+  </fieldset>
+</div>
+
+<!-- ================= RFID panel (original groupBox2); moved to bottom ================= -->
+<fieldset class="rfid" id="rfidPanel">
+  <legend>RFID card number</legend>
+  <div id="rfidRows">
+      <label for="tRFID1">Card Number 1</label>
+      <input type="text" id="tRFID1" autocomplete="off">
+      <button type="button" id="bAdd1">Add1</button>
+      <button type="button" id="bDel1">Del1</button>
+
+      <label for="tRFID2">Card Number 2</label>
+      <input type="text" id="tRFID2" autocomplete="off">
+      <button type="button" id="bAdd2">Add2</button>
+      <button type="button" id="bDel2">Del2</button>
+
+      <label for="tRFID3">Card Number 3</label>
+      <input type="text" id="tRFID3" autocomplete="off">
+      <button type="button" id="bAdd3">Add3</button>
+      <button type="button" id="bDel3">Del3</button>
+
+      <label for="tRFID4">Card Number 4</label>
+      <input type="text" id="tRFID4" autocomplete="off">
+      <button type="button" id="bAdd4">Add4</button>
+      <button type="button" id="bDel4">Del4</button>
+    </div>
+  <div class="actions rfid-actions">
+    <button type="button" id="bRFIDGet">Get</button>
+  </div>
+</fieldset>
+
+<!-- ================= meter panel (passive listen); shown when "Meter" is checked ================= -->
+<fieldset class="meter" id="meterPanel" hidden>
+  <legend>Meter</legend>
+  <div class="grid">
+    <label for="mVoltage">Voltage</label>
+    <span class="meter-value" id="mVoltage">-</span>
+
+    <label for="mCurrent">Current</label>
+    <span class="meter-value" id="mCurrent">-</span>
+
+    <label for="mFrequency">Frequency</label>
+    <span class="meter-value" id="mFrequency">-</span>
+
+    <label for="mPower">Power</label>
+    <span class="meter-value" id="mPower">-</span>
+
+    <label for="mEnergy">Energy</label>
+    <span class="meter-value" id="mEnergy">-</span>
+
+    <label for="mLastUpdate">Last Update</label>
+    <span class="meter-value" id="mLastUpdate">-</span>
+  </div>
+</fieldset>
+
+<textarea id="tLog" readonly spellcheck="false" placeholder="Messages…"></textarea>
+
+<script>
+'use strict';
+
+/* =============================================================================
+ * Modbus RTU basic functions —— identical to original C# CalculateCRC (CRC16, poly 0xA001)
+ * ========================================================================== */
+function crc16(bytes, len) {
+  let crc = 0xFFFF;
+  for (let pos = 0; pos < len; pos++) {
+    crc ^= bytes[pos];
+    for (let i = 0; i < 8; i++) {
+      if (crc & 0x0001) { crc = (crc >> 1) ^ 0xA001; }
+      else              { crc =  crc >> 1; }
+    }
+  }
+  return crc & 0xFFFF;
+}
+function crcOK(frame) {
+  const n = frame.length;
+  if (n < 4) return false;
+  const calc = crc16(frame, n - 2);
+  return (frame[n - 2] === (calc & 0xFF)) && (frame[n - 1] === ((calc >> 8) & 0xFF));
+}
+function buildFrame(slave, func, data) {
+  const a = [slave, func].concat(data);
+  const c = crc16(a, a.length);
+  return a.concat([c & 0xFF, (c >> 8) & 0xFF]);
+}
+
+/* =============================================================================
+ * ASCII 工具 —— matches .NET Encoding.ASCII + original parsing rules
+ * ========================================================================== */
+// string → ASCII bytes, pad 0x00, truncate extra; non-ASCII → 0x3F ('?'), same as .NET
+function asciiBytes(str, len) {
+  const out = new Array(len).fill(0x00);
+  const s = String(str == null ? '' : str);
+  for (let i = 0; i < len; i++) {
+    if (i >= s.length) break;
+    const code = s.charCodeAt(i);          // original對 UTF-16 code unit 處理; non-ASCII→'?'
+    out[i] = code < 128 ? code : 0x3F;
+  }
+  return out;
+}
+// parse printable ASCII (32..126); stop at first invalid byte (same as original)
+function readAscii(bytes, off, max) {
+  let s = '';
+  const end = Math.min(off + max, bytes.length);
+  for (let i = off; i < end; i++) {
+    const b = bytes[i];
+    if (b >= 32 && b <= 126) s += String.fromCharCode(b);
+    else break;
+  }
+  return s;
+}
+// firmware string parse: originalonly checks >0 (append if nonzero), stop at 0
+function readAsciiPositive(bytes, off, max) {
+  let s = '';
+  const end = Math.min(off + max, bytes.length);
+  for (let i = off; i < end; i++) {
+    if (bytes[i] > 0) s += String.fromCharCode(bytes[i]);
+    else break;
+  }
+  return s;
+}
+// BitConverter.ToString: uppercase hex, '-' separator
+function hexDump(bytes, off, len) {
+  const parts = [];
+  for (let i = off; i < off + len && i < bytes.length; i++) {
+    parts.push(bytes[i].toString(16).toUpperCase().padStart(2, '0'));
+  }
+  return parts.join('-');
+}
+function pushWord(arr, w) { arr.push((w >> 8) & 0xFF, w & 0xFF); }
+
+// original Convert.ToByte / Convert.ToUInt16 的equivalent validation
+function parseByte(s, name) {
+  const n = Number(String(s).trim());
+  if (!Number.isInteger(n) || n < 0 || n > 255) throw new Error(name + ' must be an integer 0..255');
+  return n;
+}
+function parseWord(s, name) {
+  const n = Number(String(s).trim());
+  if (!Number.isInteger(n) || n < 0 || n > 65535) throw new Error(name + ' must be an integer 0..65535');
+  return n;
+}
+
+/* =============================================================================
+ * communication參數 (identical to original)
+ * ========================================================================== */
+const SLAVE_ID = 0x01;
+const BAUD_RATE = 9600;   // RS485 port (UART4) on the STM32H7
+const RESP_TIMEOUT_MS = 2000;
+
+// readrequires (function 0x03): slave func addr(2) qty(2) + CRC
+const CMD_READ_FWVER    = buildFrame(SLAVE_ID, 0x03, [0x0F, 0x00, 0x00, 0x28]); // 0x0F00 len40: 16B FW + 64-char SHA256 string
+const CMD_READ_FWVER8   = buildFrame(SLAVE_ID, 0x03, [0x0F, 0x00, 0x00, 0x08]); // 0x0F00 len8  (STM32H7 reference: 16B FW)
+const CMD_READ_CSID     = buildFrame(SLAVE_ID, 0x03, [0x00, 0x00, 0x00, 0x09]); // 0x0000 len9: CsID + Language
+const CMD_READ_GRIDV    = buildFrame(SLAVE_ID, 0x03, [0x00, 0x09, 0x00, 0x01]); // 0x0009 len1: GridV
+const CMD_READ_INSTALL  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x0A, 0x00, 0x01]); // 0x000A len1: InstallSetting (combined, legacy)
+const CMD_READ_GROUND   = buildFrame(SLAVE_ID, 0x03, [0x00, 0x0F, 0x00, 0x01]); // 0x000F len1: Ground Monitor (Admin)
+const CMD_READ_MCUTEST  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x10, 0x00, 0x01]); // 0x0010 len1: MCU Self Test (Root)
+const CMD_READ_RELAYWELD= buildFrame(SLAVE_ID, 0x03, [0x00, 0x11, 0x00, 0x01]); // 0x0011 len1: Relay Welding (Root)
+const CMD_READ_PORTNUM  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x1A, 0x00, 0x1F]); // 0x001A len31
+const CMD_READ_MAXCURR  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x39, 0x00, 0x02]); // 0x0039 len2: MaxCurrent + Startup Mode
+const CMD_READ_TLS      = buildFrame(SLAVE_ID, 0x03, [0x00, 0x3B, 0x00, 0x01]); // 0x003B len1: TLS
+const CMD_READ_TIMEZONE = buildFrame(SLAVE_ID, 0x03, [0x00, 0x4C, 0x00, 0x2B]); // 0x004C len43
+const CMD_READ_RFID     = buildFrame(SLAVE_ID, 0x03, [0x02, 0x10, 0x00, 0x28]); // 0x0210 len40: 4 cards + current, 16 ASCII each
+const CMD_READ_PASSKEY  = buildFrame(SLAVE_ID, 0x03, [0x02, 0x00, 0x00, 0x02]); // 0x0200 len2 (readable unauthenticated)
+
+// response length (header3 + byteCount + CRC2)
+const LEN_FWVER    = 3 + 0x50 + 2;   // 85
+const LEN_FWVER8   = 3 + 0x10 + 2;   // 21
+const LEN_CSID     = 3 + 0x12 + 2;   // 23 (CsID 16 + Language 2)
+const LEN_GRIDV    = 3 + 0x02 + 2;   // 7
+const LEN_INSTALL  = 3 + 0x02 + 2;   // 7
+const LEN_PORTNUM  = 3 + 0x3E + 2;   // 67
+const LEN_MAXCURR  = 3 + 0x04 + 2;   // 9 (MaxCurrent 2 + Startup Mode 2)
+const LEN_TLS      = 3 + 0x02 + 2;   // 7
+const LEN_TIMEZONE = 3 + 0x56 + 2;   // 91
+const LEN_RFID     = 3 + 0x50 + 2;   // 85 (5 x 16 ASCII)
+const LEN_PASSKEY  = 3 + 0x04 + 2;   // 9
+const LEN_WRITEACK = 8;              // slave func addr(2) qty(2) CRC(2)
+const LEN_EXCEPTION = 5;             // slave func|0x80 exceptionCode CRC(2)
+
+/* =============================================================================
+ * serial port層 (Web Serial API)
+ * ========================================================================== */
+let port = null;
+let reader = null;
+let writer = null;
+let readLoopPromise = null;
+let rxBuf = [];         // receive byte buffer
+let waiters = [];       // condition waiter promise
+let busy = false;       // 對應original timer1.Enabled==false guard
+let connected = false;
+let currentPortName = '';   // 目前連接的 port 名稱 (Web Serial 無法取得 COMn; 用 VID/PID 對應裝置名稱)
+
+function el(id) { return document.getElementById(id); }
+function getVal(id) { return el(id).value; }
+function setVal(id, v) { el(id).value = v; }
+
+// ---------- message output (original textBox1) ----------
+// Keep the log textarea bounded: appending to an ever-growing value gets
+// slower and slower (full string copy + re-render on every line).
+const LOG_MAX_CHARS = 200000;
+function log(msg) {
+  const t = el('tLog');
+  let v = t.value + (t.value && !t.value.endsWith('\n') ? '\n' : '') + String(msg) + '\n';
+  if (v.length > LOG_MAX_CHARS) {
+    const cut = v.indexOf('\n', v.length - LOG_MAX_CHARS);   // drop whole lines from the front
+    v = v.slice(cut >= 0 ? cut + 1 : v.length - LOG_MAX_CHARS);
+  }
+  t.value = v;
+  t.scrollTop = t.scrollHeight;
+}
+function logReplace(msg) { el('tLog').value = String(msg) + '\n'; }
+
+// ---------- raw serial log (hex) ----------
+function rawLogOn() { const e = el('kRawLog'); return !!(e && e.checked); }
+function meterMode() { const e = el('kMeter'); return !!(e && e.checked); }
+function hexBytes(bytes) { return Array.from(bytes, b => b.toString(16).toUpperCase().padStart(2, '0')).join(' '); }
+function timeStr() {
+  const d = new Date();
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+}
+
+// ---------- passive Meter-bus decoder (listen only) ----------
+// Reassembles Modbus RTU frames from the sniffed byte stream and decodes
+// the STM32H7 <-> Meter polling traffic (register map from RS485_Meter.c).
+let meterSniffBuf = [];
+let meterLastReq = null;   // { addr, qty } of the last master request
+const METER_REG_INFO = {
+  0x0000: { name: 'Voltage',   unit: 'V',   div: 10  },
+  0x0001: { name: 'Current',   unit: 'A',   div: 10  },
+  0x0002: { name: 'Frequency', unit: 'Hz',  div: 100 },
+  0x0003: { name: 'Power',     unit: 'kW',  div: 100 },
+  0x0007: { name: 'Energy',    unit: 'kWh', div: 100 }
+};
+function hex2s(n) { return n.toString(16).toUpperCase().padStart(2, '0'); }
+function hex4s(n) { return n.toString(16).toUpperCase().padStart(4, '0'); }
+function meterExceptionName(c) {
+  return ({ 0x01: 'Illegal Function', 0x02: 'Illegal Data Address', 0x03: 'Illegal Data Value', 0x04: 'Slave Device Failure' })[c] || 'Exception';
+}
+function sniffReset() { meterSniffBuf = []; meterLastReq = null; }
+function sniffPush(bytes) {
+  for (const b of bytes) meterSniffBuf.push(b);
+  if (meterSniffBuf.length > 512) meterSniffBuf.splice(0, meterSniffBuf.length - 512);
+  sniffParse();
+}
+function sniffParse() {
+  const b = meterSniffBuf;
+  while (b.length >= 2) {
+    // frame must start with slave 0x01 and a known function/exception code
+    if (!(b[0] === 0x01 && (b[1] === 0x03 || b[1] === 0x10 || b[1] === 0x28 || (b[1] & 0x80)))) { b.shift(); continue; }
+
+    if (b[1] === 0x03) {
+      // master read request: 8 bytes, qty 1..0x7D, CRC ok
+      if (b.length >= 8 && ((b[4] << 8) | b[5]) >= 1 && ((b[4] << 8) | b[5]) <= 0x7D && crcOK(b.slice(0, 8))) {
+        const addr = (b[2] << 8) | b[3];
+        const qty = (b[4] << 8) | b[5];
+        const r = METER_REG_INFO[addr];
+        meterLastReq = { addr, qty };
+        log('[dec] STM32H7 --> Meter   : Read 0x' + hex4s(addr) + ' x' + qty + (r ? ' (' + r.name + ')' : ''));
+        b.splice(0, 8); continue;
+      }
+      // meter response: 3 + byteCount + 2
+      if (b.length >= 3) {
+        const bc = b[2], total = 3 + bc + 2;
+        if (bc > 0 && bc <= 250 && b.length >= total && crcOK(b.slice(0, total))) {
+          decodeMeterResponse(b.slice(0, total));
+          b.splice(0, total); continue;
+        }
+      }
+    } else if ((b[1] & 0x80) && b[1] !== 0x10 && b[1] !== 0x28) {
+      // exception response: slave func|0x80 code CRC (5 bytes)
+      if (b.length >= 5 && crcOK(b.slice(0, 5))) {
+        log('[dec] Meter --> STM32H7   : Exception 0x' + hex2s(b[2]) + ' (' + meterExceptionName(b[2]) + ')');
+        b.splice(0, 5); continue;
+      }
+    } else {
+      // 0x10 / 0x28 write request echo (8 bytes)
+      if (b.length >= 8 && crcOK(b.slice(0, 8))) {
+        log('[dec] STM32H7 --> Meter   : Write 0x' + hex4s((b[2] << 8) | b[3]) + ' = 0x' + hex4s((b[4] << 8) | b[5]));
+        b.splice(0, 8); continue;
+      }
+    }
+
+    if (b.length >= 8) { b.shift(); continue; }   // no valid frame here, resync
+    break;                                       // incomplete frame: wait for more bytes
+  }
+}
+function decodeMeterResponse(frame) {
+  const bc = frame[2];
+  const data = frame.slice(3, 3 + bc);
+  const info = meterLastReq ? METER_REG_INFO[meterLastReq.addr] : null;
+  if (info && bc === 2) {
+    let v = (data[0] << 8) | data[1];
+    if (v & 0x8000) v -= 0x10000;
+    const text = (v / info.div).toFixed(info.div === 10 ? 1 : 2) + ' ' + info.unit;
+    log('[dec] Meter --> STM32H7   : ' + info.name + ' = ' + text);
+    meterSet('m' + info.name, text);
+    meterSet('mLastUpdate', timeStr());
+    return;
+  }
+  if (info && bc === 4 && meterLastReq.addr === 0x0007) {
+    const v = (((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]) >>> 0);
+    const text = (v / 100).toFixed(2) + ' kWh';
+    log('[dec] Meter --> STM32H7   : Energy = ' + text);
+    meterSet('mEnergy', text);
+    meterSet('mLastUpdate', timeStr());
+    return;
+  }
+  log('[dec] Meter --> STM32H7   : ' + bc + ' bytes [' + hexBytes(data) + ']');
+}
+// Meter panel values (shown when the "Meter" checkbox is ticked)
+function meterSet(id, text) { const e = el(id); if (e) e.textContent = text; }
+function meterClear() {
+  for (const id of ['mVoltage', 'mCurrent', 'mFrequency', 'mPower', 'mEnergy', 'mLastUpdate']) meterSet(id, '-');
+}
+
+// ---------- receive ----------
+function appendRx(bytes) {
+  if (!connected) return;                    // soft-disconnected: ignore bus traffic
+  if (meterMode()) {
+    // Passive sniffing: decode the bus traffic; nothing waits for these bytes.
+    if (rawLogOn()) log('[rx ' + timeStr() + '] ' + hexBytes(bytes));
+    sniffPush(bytes);
+    return;
+  }
+  for (let i = 0; i < bytes.length; i++) rxBuf.push(bytes[i]);
+  if (rawLogOn()) log('[rx ' + timeStr() + '] ' + hexBytes(bytes));
+  checkWaiters();
+}
+function checkWaiters() {
+  for (let i = waiters.length - 1; i >= 0; i--) {
+    const w = waiters[i];
+    let ok = false;
+    try { ok = w.cond(); } catch (e) { ok = false; }
+    if (ok) {
+      waiters.splice(i, 1);
+      clearTimeout(w.timer);
+      w.resolve();
+    }
+  }
+}
+function waitFor(cond, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    if (cond()) { resolve(); return; }
+    const w = { cond, resolve, reject, timer: null };
+    w.timer = setTimeout(() => {
+      const i = waiters.indexOf(w);
+      if (i >= 0) waiters.splice(i, 1);
+      reject(new Error('timeout'));
+    }, timeoutMs);
+    waiters.push(w);
+  });
+}
+
+// find in buffer「complete and CRC-correct」的response frame
+function findFrame(len, func) {
+  const b = rxBuf;
+  for (let i = 0; i + len <= b.length; i++) {
+    if (b[i] !== SLAVE_ID) continue;
+    if (b[i + 1] !== func) continue;
+    const slice = b.slice(i, i + len);
+    if (crcOK(slice)) return { idx: i, frame: slice };
+  }
+  return null;
+}
+
+// Modbus 例外response: slave func|0x80 exceptionCode CRC (len5)。MCU Modbus_Error_Management。
+const MODBUS_EXCEPTION_NAMES = { 0x01: 'Illegal Function', 0x02: 'Illegal Data Address', 0x03: 'Illegal Data Value', 0x04: 'Slave Device Failure' };
+function findException(func) {
+  const b = rxBuf;
+  const ef = func | 0x80;
+  for (let i = 0; i + LEN_EXCEPTION <= b.length; i++) {
+    if (b[i] !== SLAVE_ID) continue;
+    if (b[i + 1] !== ef) continue;
+    const slice = b.slice(i, i + LEN_EXCEPTION);
+    if (crcOK(slice)) return { code: slice[2], frame: slice };
+  }
+  return null;
+}
+
+// 送出requires並等待response (drain → write → await → CRC verify)
+async function request(tx, respLen, func, timeoutMs) {
+  if (!port || !writer) throw new Error('Not connected');
+  if (func == null) func = tx[1];
+  if (timeoutMs == null) timeoutMs = RESP_TIMEOUT_MS;
+  rxBuf.length = 0;                         // discard unread residue (同original ReadExisting 排空)
+  if (rawLogOn()) log('[tx ' + timeStr() + '] ' + hexBytes(tx));
+  await writer.write(Uint8Array.from(tx));
+  const deadline = Date.now() + timeoutMs;
+  while (true) {
+    const hit = findFrame(respLen, func);
+    if (hit) { rxBuf.length = 0; return hit.frame; }
+    const ex = findException(func);
+    if (ex) {
+      rxBuf.length = 0;
+      const name = MODBUS_EXCEPTION_NAMES[ex.code] || ('exception 0x' + ex.code.toString(16).toUpperCase().padStart(2, '0'));
+      throw new Error('Modbus exception ' + name + ' (func 0x' + func.toString(16).toUpperCase().padStart(2, '0') + ')');
+    }
+    if (!connected || !port || !writer) throw new Error('Disconnected');
+    const remain = deadline - Date.now();
+    if (remain <= 0) throw new Error('Get No Data');
+    await waitFor(() => findFrame(respLen, func) !== null || findException(func) !== null, remain).catch(() => {});
+  }
+}
+
+// send only, no receive (original RFID Add/Del/Save 不讀response)
+async function sendRaw(tx) {
+  if (!port || !writer) throw new Error('Not connected');
+  rxBuf.length = 0;
+  if (rawLogOn()) log('[tx ' + timeStr() + '] ' + hexBytes(tx));
+  await writer.write(Uint8Array.from(tx));
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ---------- writeresponse檢查 (function 0x10 echo) ----------
+function checkWriteAck(frame, addr, qty) {
+  if (frame[0] !== SLAVE_ID || frame[1] !== 0x10) return false;
+  if (((frame[2] << 8) | frame[3]) !== addr) return false;
+  if (((frame[4] << 8) | frame[5]) !== qty) return false;
+  return true; // crcOK verified in findFrame
+}
+
+// ---------- busy guard (original if(timer1.Enabled==false)) ----------
+async function withBusy(fn) {
+  if (busy || !connected) return;
+  busy = true;
+  try { await fn(); }
+  catch (e) { log('Error ' + (e && e.message ? e.message : e)); }
+  finally { busy = false; }
+}
+
+/* =============================================================================
+ * PIN three levels權限 (STM32H7 rework) —— no mandatory user password, PIN optional
+ *
+ *   PERM_USER  = 0  User(USER)     read-only, no PIN / wrong PIN
+ *   PERM_ADMIN = 1  Admin(DIST)    PIN = SIMPLE_PWD
+ *   PERM_ROOT  = 2  Root(MFG)      PIN = DEFAULT_PWD
+ *
+ * open啟/連線「no password」; no input PIN = USER; PIN → STM32H7 verify level。
+ * MCU side (Modbus_03/10) 依 gPermission per-field read/write enforcement; frontend lock is UX only。
+ * (STM32H7 still compatible with original GUI4PureLite 的 2-byte CRC16-of-SerialNumber key login。)
+ * ========================================================================== */
+const PERM_USER = 0, PERM_ADMIN = 1, PERM_ROOT = 2;
+let gPermLevel = PERM_USER;
+
+// open機先取 STM32H7 SerialNumber (0x003C len16; always readable) and display
+const CMD_READ_SERIAL = buildFrame(SLAVE_ID, 0x03, [0x00, 0x3C, 0x00, 0x10]);
+const LEN_SERIAL      = 3 + 0x20 + 2;   // 37
+async function readSerialNumber() {
+  const rx = await request(CMD_READ_SERIAL, LEN_SERIAL);
+  if (rx[1] === 0x03 && rx[2] === 0x20) {
+    setVal('cSerialNumber', readAscii(rx, 3, 32));
+    log('SerialNumber ' + readAscii(rx, 3, 32));
+  }
+}
+
+// read current permission level read 0x0200 len1
+async function readPermission() {
+  const rx = await request(buildFrame(SLAVE_ID, 0x03, [0x02, 0x00, 0x00, 0x01]), 3 + 2 + 2);
+  if (rx[1] === 0x03 && rx[2] === 0x02) return rx[4];   // word lo
+  return PERM_USER;
+}
+
+// send PIN string to 0x0200 verify (pad 0x00 align word; bytecount!=2 string branch); no self read-all (handled by Connect)
+async function loginWithPin(pin) {
+  pin = String(pin == null ? '' : pin);
+  if (pin.length === 0) { gPermLevel = PERM_USER; return PERM_USER; }   // No PIN = User read-only
+  let pinBytes = [];
+  for (let i = 0; i < pin.length; i++) { const c = pin.charCodeAt(i); pinBytes.push(c < 128 ? c : 0x3F); }
+  if (pinBytes.length > 32) pinBytes = pinBytes.slice(0, 32);   // MODBUS_PIN_MAX_LEN=32
+  let byteCount = pinBytes.length;
+  if (byteCount % 2 === 1) { pinBytes.push(0x00); byteCount++; }   // pad word
+  const qty = byteCount / 2;
+  const data = [0x02, 0x00, (qty >> 8) & 0xFF, qty & 0xFF, byteCount].concat(pinBytes);
+  const tx = buildFrame(SLAVE_ID, 0x10, data);
+  await request(tx, LEN_WRITEACK);                                  // write 0x0200 (always allowed)
+  gPermLevel = await readPermission();                              // STM32H7 依密碼權限response層級
+  log('PIN verified → ' + permName(gPermLevel));
+  return gPermLevel;
+}
+
+// Force STM32H7 back to User level (word-aligned empty PIN -> MCU sets PERM_USER)
+// then read the level back, so a stale Root/Admin from a previous session cannot persist.
+async function logoutPermission() {
+  const tx = buildFrame(SLAVE_ID, 0x10, [0x02, 0x00, 0x00, 0x02, 0x04, 0x00, 0x00, 0x00, 0x00]);
+  try { await request(tx, LEN_WRITEACK); } catch (e) { /* read-back below is authoritative */ }
+  try { gPermLevel = await readPermission(); } catch (e) { gPermLevel = PERM_USER; }
+  return gPermLevel;
+}
+
+function permName(level) { return level === PERM_ROOT ? 'Root(MFG)' : level === PERM_ADMIN ? 'Admin(DIST)' : 'User(USER)'; }
+
+// 目前連接的 PORT 名稱。Web Serial 無法取得 Windows COMn; 用 VID/PID 對應裝置名稱
+function portNameFor(chosen) {
+  if (!chosen) return '';
+  const ports = window._grantedPorts || [];
+  let idx = -1;
+  try { idx = ports.indexOf(chosen); } catch (e) {}
+  return portLabel(chosen, idx >= 0 ? idx : ports.length);
+}
+
+/* =============================================================================
+ * login/after connecting「try read all items」; STM32H7 不予response的項目 => insufficient permission => input box反灰
+ * (after read only add gray, not restore; write lock by applyPermissions, take stricter)
+ * ========================================================================== */
+const READ_PROBES = [
+  { ids: ['lFwVer', 'lSha256'],                                          fn: readFwVer },
+  { ids: ['cSerialNumber'],                                              fn: readSerialNumber },
+  { ids: ['cCsID', 'cLanguage'],                                          fn: readCsID },
+  { ids: ['cGridV'],                                                     fn: readGridV },
+  { ids: ['kGroundMonitor'],                                            fn: readGroundMonitor },
+  { ids: ['kMcuSelfTest'],                                              fn: readMcuSelfTest },
+  { ids: ['kRelayWelding'],                                             fn: readRelayWelding },
+  { ids: ['cPortNumber', 'cURL'],                                        fn: readPortBlock },
+  { ids: ['cMaxCurrent', 'cConfigMode'],                                 fn: readMaxCurrMode },
+  { ids: ['kTLS'],                                                       fn: readTls },
+  { ids: ['cTimeZone', 'cCpUniqueID'],                                   fn: readTimeZoneCpUnique },
+  { ids: ['tRFID1', 'tRFID2', 'tRFID3', 'tRFID4'],                       fn: rfidGet },
+];
+async function readAllAndMark() {
+  clearDirty();           // 重新從裝置讀回 -> 清掉 dirty; 之後使用者編輯才標記
+  const results = [];   // { id, ok }
+  for (const p of READ_PROBES) {
+    let ok = true;
+    try { await p.fn(); } catch (e) {
+      ok = false;
+      log('Read fail [' + p.ids.join(', ') + ']: ' + (e && e.message ? e.message : e));
+    }
+    for (const id of p.ids) results.push({ id, ok });
+  }
+  applyReadResults(results);
+}
+function applyReadResults(results) {
+  const state = {};   // OR semantics: any probe success = readable
+  for (const r of results) { state[r.id] = (state[r.id] || false) || r.ok; }
+  for (const id in state) {
+    if (!state[id]) { const e = el(id); if (e) e.disabled = true; }       // 不予response => grayed; not restored
+  }
+}
+// apply permission + read result
+async function refreshAndApply(level) {
+  applyPermissions(level);            // write權限鎖
+  await readAllAndMark();             // read測試 + 反灰
+}
+// select/text 0/1 → boolean
+function isOn(id) { const e = el(id); if (!e) return false; const v = String(e.value); return v === '1' || v === 'ON' || v === 'Enable' || v === 'true'; }
+
+// ---- all fields below grayed (before operation); unlock after connect+read ----
+function panelControls() {
+  return Array.from(document.querySelectorAll(
+    '#settingsPanel input, #settingsPanel select, #settingsPanel button, #rfidPanel input, #rfidPanel select, #rfidPanel button'));
+}
+function grayAll(on) { for (const e of panelControls()) e.disabled = !!on; }
+// Clear every displayed value so content from a previous permission level
+// cannot remain visible after Disconnect / re-login.
+function clearAllValues() {
+  for (const e of panelControls()) {
+    if (e.tagName === 'BUTTON') continue;
+    if (e.tagName === 'SELECT') { e.selectedIndex = 0; continue; }
+    if (e.tagName === 'INPUT') {
+      if (e.type === 'checkbox' || e.type === 'radio') e.checked = false;
+      else e.value = '';
+    }
+  }
+  const t = el('tLog');
+  if (t) t.value = '';                 // log may contain serial numbers / PIN results
+}
+function clearDirty() { for (const e of panelControls()) e.classList.remove('dirty'); }
+
+/* =============================================================================
+ * URL 參數帶入欄位; 參數名對應就是欄位的名稱
+ *   例: ?PIN Code=12345678   ?CsID=ABC   ?SerialNumber=...
+ * 讀取後清空網址列參數 (history.replaceState), 不留 PIN 等於 URL。
+ * 參數名=欄位名(<label for>文字, 如 "PIN Code"/"CSID"/"Grid Voltage"/"Max Current"...); 也可用 element id。
+ * 程式設值不觸發 dirty。
+ * ========================================================================== */
+function normName(s) { return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toLowerCase(); }
+function fieldNameMap() {
+  const map = {};
+  document.querySelectorAll('label[for]').forEach(l => {
+    const name = (l.textContent || '').trim().replace(/\s+/g, ' ');
+    const id = l.getAttribute('for');
+    if (name && id) {
+      map[name] = id;
+      map[normName(name)] = id;   // case/space-insensitive
+    }
+  });
+  return map;
+}
+const PIN_MAX_LEN = 32;   // MODBUS_PIN_MAX_LEN
+function updatePinCount() {
+  const e = el('cPin'); const out = el('pinCount');
+  if (e && out) out.textContent = e.value.length + ' / ' + PIN_MAX_LEN;
+}
+function clearPin() { const e = el('cPin'); if (e) { e.value = ''; } updatePinCount(); }
+
+// Press-and-hold to reveal the hidden PIN; release restores the mask
+function setPinVisible(show) {
+  const e = el('cPin');
+  if (e) e.type = show ? 'text' : 'password';
+}
+function bindPinHold() {
+  const b = el('bPinShow');
+  if (!b) return;
+  const show = (ev) => { if (ev) ev.preventDefault(); setPinVisible(true); };
+  const hide = () => setPinVisible(false);
+  b.addEventListener('mousedown', show);
+  b.addEventListener('touchstart', show, { passive: false });
+  b.addEventListener('mouseup', hide);
+  b.addEventListener('mouseleave', hide);
+  b.addEventListener('touchend', hide);
+  b.addEventListener('touchcancel', hide);
+  b.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') show(ev); });
+  b.addEventListener('keyup', hide);
+  window.addEventListener('blur', hide);
+}
+
+/* all buttons same size; basis = widest button */
+function equalizeButtonSizes() {
+  const buttons = Array.from(document.querySelectorAll('button'));
+  let w = 0;
+  for (const b of buttons) { b.style.width = ''; w = Math.max(w, b.offsetWidth); }
+  if (!w) return;
+  for (const b of buttons) b.style.width = w + 'px';
+}
+
+function applyUrlParams() {
+  let params;
+  try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+  const keys = Array.from(params.keys());
+  if (keys.length === 0) return;
+  const map = fieldNameMap();
+  // field-name aliases
+  map['pin'] = map['pin'] || 'cPin'; map['pin code'] = map['pin code'] || map['pin code'] || 'cPin';
+  map['pin code'] = map['pin code'] || 'cPin'; map['pincode'] = map['pincode'] || 'cPin';
+  log('[url-param] keys: ' + keys.map(k => k).join(', '));
+  for (const k of keys) {
+    const nk = normName(k);
+    const id = map[k] || map[nk] || (el(k) ? k : null);   // 參數名 = 欄位名; case/space-insensitive; 或直接 id
+    if (!id) { log('[url-param] no field match: ' + k); continue; }
+    const target = el(id);
+    if (!target) { log('[url-param] no element: ' + id); continue; }
+    target.value = params.get(k);                          // 填入; 程式設值不觸發 input/change(dirty)
+    log('[url-param] set ' + k + ' -> ' + id);             // 不印值(避免 PIN 外洩)
+  }
+  // 清空網址列參數
+  try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) {}
+}
+function markDirty(e) { const t = e.target || e; if (t) t.classList.add('dirty'); }
+
+// ---- 依權限鎖欄位/button (frontend UX; MCU also enforces) ----
+const WRITE_FIELDS = ['cCsID', 'cCpUniqueID', 'cURL', 'cPortNumber', 'cTimeZone', 'cMaxCurrent',
+  'kTLS', 'kGroundMonitor', 'kMcuSelfTest', 'kRelayWelding', 'cSerialNumber', 'cLanguage', 'cGridV',
+  'cConfigMode', 'cAdvanced'];
+const WRITE_BUTTONS = ['bSave', 'bSendAdvanced',
+  'bAdd1', 'bAdd2', 'bAdd3', 'bAdd4', 'bDel1', 'bDel2', 'bDel3', 'bDel4'];
+// original app admin 不可改 (app level) + MCU restricted
+const ADMIN_BLOCKED_FIELDS = ['cSerialNumber'];
+// fields User may write (MCU enforces per register; see Modbus_WritePerm)
+const USER_WRITE_FIELDS = ['cLanguage', 'cMaxCurrent', 'cConfigMode'];
+// fields whose write permission is stricter than the Admin default
+const FIELD_MIN_PERM = { kMcuSelfTest: PERM_ROOT, kRelayWelding: PERM_ROOT };
+// display-only fields (filled from the device, never typed)
+const READONLY_FIELDS = ['tRFID1', 'tRFID2', 'tRFID3', 'tRFID4'];
+// Advanced Options per-option minimum permission: User may operate these and the
+// STM32H7 decides (Modbus exception if not allowed). default needs Admin, erase Root-only.
+const ADVANCED_PERM = { reset: PERM_USER, datetime: PERM_USER, upload: PERM_USER, clear: PERM_USER, default: PERM_ADMIN, erase: PERM_ROOT };
+
+function applyPermissions(level) {
+  gPermLevel = level;
+  el('lPerm').textContent = permName(level);
+  const admin = level >= PERM_ADMIN;
+  const root = level >= PERM_ROOT;
+
+  for (const id of WRITE_FIELDS) {
+    const e = el(id);
+    if (!e) continue;
+    const minPerm = (FIELD_MIN_PERM[id] != null) ? FIELD_MIN_PERM[id] : PERM_ADMIN;
+    e.disabled = USER_WRITE_FIELDS.includes(id) ? false : (level < minPerm);
+  }
+  for (const id of READONLY_FIELDS) { const e = el(id); if (e) e.disabled = true; }   // display only
+  for (const id of WRITE_BUTTONS) { const e = el(id); if (e) e.disabled = !admin; }
+
+  // User may operate these writes; STM32H7 enforces the real register permission
+  for (const id of ['bSave', 'bAdd1', 'bAdd2', 'bAdd3', 'bAdd4', 'bDel1', 'bDel2', 'bDel3', 'bDel4']) {
+    const e = el(id); if (e) e.disabled = false;
+  }
+
+  if (admin && !root) {
+    for (const id of ADMIN_BLOCKED_FIELDS) { const e = el(id); if (e) e.disabled = true; }
+  }
+
+  // Advanced Options: per-option permission; blank first always.
+  // User may operate the option; STM32H7 enforces the real permission on write.
+  const adv = el('cAdvanced');
+  if (adv) {
+    adv.disabled = false;
+    for (const opt of (adv.options || [])) {
+      if (!opt.value) { opt.disabled = false; continue; }              // blank
+      const need = ADVANCED_PERM[opt.value] != null ? ADVANCED_PERM[opt.value] : PERM_ADMIN;
+      opt.disabled = level < need;
+    }
+  }
+  if (el('bSendAdvanced')) el('bSendAdvanced').disabled = false;
+
+  // RFID read + Get All + connect not permission-limited (reads allowed)
+  if (el('bRFIDGet')) el('bRFIDGet').disabled = false;
+  if (el('bGetAll')) el('bGetAll').disabled = false;
+}
+
+/* =============================================================================
+ * serial port列舉 / 連線 / 斷線
+ * ========================================================================== */
+// known USB serial device names (VID:PID → name); Web Serial cannot expose Windows COM numbers
+const USB_DEVICE_NAMES = {
+  '0483:5740': 'STM32 Virtual COM',
+  '0483:374B': 'ST-Link Virtual COM',
+  '0483:3748': 'ST-Link Virtual COM',
+  '0483:374E': 'ST-Link Virtual COM',
+  '0483:3752': 'ST-Link Virtual COM',
+  '0403:6001': 'FTDI FT232R',
+  '0403:6010': 'FTDI FT2232',
+  '0403:6011': 'FTDI FT4232',
+  '0403:6014': 'FTDI FT232H',
+  '0403:6015': 'FTDI FT230X',
+  '10C4:EA60': 'Silicon Labs CP210x',
+  '1A86:7523': 'WCH CH340',
+  '1A86:5523': 'WCH CH341',
+  '1A86:55D4': 'WCH CH9102',
+  '067B:2303': 'Prolific PL2303',
+  '2341:0043': 'Arduino Uno',
+  '2E8A:0005': 'Raspberry Pi Pico',
+  '303A:1001': 'ESP32 USB Serial/JTAG',
+  '04D8:00DF': 'Microchip MCP2200',
+  '110A:1151': 'MOXA UPort 1150I'
+};
+const USB_VENDOR_NAMES = {
+  '0483': 'STMicroelectronics',
+  '0403': 'FTDI',
+  '10C4': 'Silicon Labs',
+  '1A86': 'WCH',
+  '067B': 'Prolific',
+  '2341': 'Arduino',
+  '2E8A': 'Raspberry Pi',
+  '303A': 'Espressif',
+  '04D8': 'Microchip',
+  '110A': 'MOXA'
+};
+
+function portLabel(p, idx) {
+  try {
+    const info = p.getInfo ? p.getInfo() : {};
+    if (info.usbVendorId != null || info.usbProductId != null) {
+      const vid = hex4(info.usbVendorId);
+      const pid = hex4(info.usbProductId);
+      const name = USB_DEVICE_NAMES[vid + ':' + pid]
+        || (USB_VENDOR_NAMES[vid] ? USB_VENDOR_NAMES[vid] + ' USB Serial' : 'USB Serial');
+      return name + ' (VID:' + vid + ' PID:' + pid + ')';
+    }
+  } catch (e) {}
+  return 'System serial port';
+}
+function hex4(n) {
+  if (n == null) return '----';
+  return n.toString(16).toUpperCase().padStart(4, '0');
+}
+
+async function refreshPortList() {
+  const sel = el('cPort');
+  const prev = sel.value;
+  sel.innerHTML = '';
+  let ports = [];
+  try {
+    if (navigator.serial && navigator.serial.getPorts) ports = await navigator.serial.getPorts();
+  } catch (e) { ports = []; }
+  // remember currently selected authorized port
+  window._grantedPorts = ports;
+  if (ports.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '(Press Select)';
+    sel.appendChild(opt);
+  } else {
+    ports.forEach((p, i) => {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = portLabel(p, i);
+      sel.appendChild(opt);
+    });
+    // restore previous selection
+    if (prev !== '' && Number(prev) < ports.length) sel.value = prev;
+    // select in field at top right
+    log('Detected ' + ports.length + ' authorized serial port(s); select in field at top right');
+  }
+  updatePortOptions();   // status shown inside the COM PORT select options
+  return ports;
+}
+
+async function pickPort() {
+  if (!navigator.serial) { log('This browser does not support Web Serial API'); return; }
+  try {
+    const p = await navigator.serial.requestPort();   // requires user gesture
+    await refreshPortList();
+    // select just-added port
+    const ports = window._grantedPorts || [];
+    const i = ports.indexOf(p);
+    if (i >= 0) el('cPort').value = String(i);
+    updatePortOptions();
+    log('Added serial port ' + portLabel(p, i >= 0 ? i : 0));
+  } catch (e) {
+    // user cancelled selection
+    log('No serial port selected');
+  }
+}
+
+let portOpInProgress = false;   // serial open/close in progress: ignore re-entrant clicks
+
+async function openSerialPort(p) {
+  port = p;
+  await port.open({
+    baudRate: BAUD_RATE,
+    dataBits: 8,
+    stopBits: 1,
+    parity: 'none',
+    flowControl: 'none'
+  });
+  writer = port.writable.getWriter();
+  readLoopPromise = readLoop();                    // background receive
+}
+
+async function connect() {
+  if (portOpInProgress) return;                  // open/close already running
+  if (connected) { disconnect(); return; }
+  if (!navigator.serial) { log('COM PORT ERROR This browser does not support Web Serial API'); return; }
+
+  const sel = el('cPort');
+  const ports = window._grantedPorts || await refreshPortList();
+  let chosen = null;
+  if (sel.value !== '' && ports[Number(sel.value)]) {
+    chosen = ports[Number(sel.value)];
+  } else if (ports.length > 0) {
+    chosen = ports[0];
+  } else {
+    // 沒有已授權serial port → 以目前手勢open系統選擇器
+    try { chosen = await navigator.serial.requestPort(); }
+    catch (e) { chosen = null; }
+  }
+
+  if (!chosen) { log('Please select'); return; }   // original message
+
+  portOpInProgress = true;
+  try {
+    if (port && port !== chosen) {
+      // switching ports: the old one must be really closed first
+      if (!await closeSerialPort()) { log('Cannot switch COM port: previous port did not close. Close the tab and retry.'); return; }
+    }
+    if (!port) {
+      await openSerialPort(chosen);
+    } else if (!port.readable || !port.writable) {
+      // leftover half-open port: try a real close, then reopen
+      if (!await closeSerialPort()) { log('COM port is in a broken state. Close the tab to reset it.'); return; }
+      await openSerialPort(chosen);
+    } else {
+      // soft disconnect: the port and read loop are still alive, just reuse them
+      log('Reusing open COM port');
+      if (!port.readable.locked) readLoopPromise = readLoop();
+    }
+    connected = true;
+    rxBuf.length = 0;
+    currentPortName = portNameFor(chosen);         // 目前連接的 PORT 號/名稱
+    setConnectedUI(true);
+  } catch (e) {
+    // original catch → COM PORT ERROR
+    await closeSerialPort();
+    connected = false;
+    setConnectedUI(false);
+    log('COM PORT ERROR' + (e && e.message ? ': ' + e.message : ''));
+    return;
+  } finally {
+    portOpInProgress = false;
+  }
+
+  if (meterMode()) {
+    // Passive sniffing: never send anything, so RS485_Modbus stays dormant
+    // and the STM32H7 <-> Meter polling on the bus is not disturbed.
+    logReplace('COM PORT connected (Meter listen)');
+    log('Passive listen: nothing is sent. Parsed values are shown in the Meter panel.');
+    return;
+  }
+  logReplace('COM PORT connected');                // original message
+  // after selecting COM, press Connect to login+read。No PIN=User; 有輸入=送 STM32H7 verify權限。
+  // 無login/logoutbutton; Connect 取代。按下 Connect 直接read所有項目; 沒response的項目反灰。
+  gPermLevel = PERM_USER;
+  await withBusy(async () => {
+    const pin = getVal('cPin').trim();
+    if (pin) {
+      await loginWithPin(pin);                            // PIN → STM32H7 verify → 依密碼權限
+      if (gPermLevel === PERM_USER) { clearPin(); }       // PIN Code 無效 -> Connect 清空內容
+    } else { await logoutPermission(); log('No PIN entered → User(USER)'); }
+    await refreshAndApply(gPermLevel);                    // applyPermissions + read-all + gray
+    // Connect: 有效 PIN 保留; 無效 PIN 清空
+  });
+}
+
+async function readLoop() {
+  let rd = null;
+  try {
+    rd = port.readable.getReader();
+    reader = rd;
+    while (true) {
+      const { value, done } = await rd.read();
+      if (done) break;
+      if (value && value.length) appendRx(value);
+    }
+  } catch (e) {
+    // disconnect / cancel
+  } finally {
+    try { if (rd) rd.releaseLock(); } catch (_) {}
+  }
+}
+
+// bounded wait: a stuck stream must never block the UI forever
+function withTimeout(p, ms) { return Promise.race([p, sleep(ms)]); }
+
+// Fully release the current serial port. Returns true when the port is closed.
+// The port reference is only dropped after it really closed, otherwise the
+// next Connect would call open() on an already-open port ("already open").
+async function closeSerialPort() {
+  // stop the read loop
+  try { if (reader) await withTimeout(reader.cancel(), 1000); } catch (_) {}
+  try { if (readLoopPromise) await withTimeout(readLoopPromise, 1000); } catch (_) {}
+  reader = null; readLoopPromise = null;
+  // release the writer; abort discards a pending write that blocks releaseLock
+  if (writer) {
+    try { writer.releaseLock(); }
+    catch (_) {
+      try { await withTimeout(writer.abort(), 1000); } catch (_) {}
+      try { writer.releaseLock(); } catch (_) {}
+    }
+    writer = null;
+  }
+  if (!port) return true;
+  for (let i = 0; i < 3; i++) {
+    try { await withTimeout(port.close(), 1500); } catch (_) {}
+    if (!port.readable && !port.writable) { port = null; return true; }   // closed
+    await sleep(100);
+  }
+  return false;   // still open: keep the reference so the next attempt can retry
+}
+
+// Soft disconnect: stop using the port but keep it open so the next Connect
+// can reuse it instantly. Web Serial's close() is unreliable on some drivers:
+// it can leave the port half-open and then open() fails with "already open".
+// The port is released when the tab is closed (or when switching ports).
+function disconnect() {
+  connected = false;
+  setConnectedUI(false);
+  // reject pending requests so a running sequence unwinds fast
+  for (const w of waiters.splice(0)) { clearTimeout(w.timer); try { w.reject(new Error('disconnected')); } catch (_) {} }
+  busy = false;
+  currentPortName = '';
+  rxBuf.length = 0;
+  sniffReset();
+  meterClear();
+  gPermLevel = PERM_USER;
+  el('lPerm').textContent = permName(PERM_USER);
+  clearAllValues();                       // no stale values from the previous permission level
+  grayAll(true);                          // before operationall fields below grayed
+  log('Disconnected (COM port kept open; it will be reused on the next Connect)');
+}
+
+// 連線狀態直接顯示在 COM PORT 選單 (左側資訊框) 的選項文字內
+function updatePortOptions() {
+  const sel = el('cPort');
+  const ports = window._grantedPorts || [];
+  let connIdx = -1;
+  for (const opt of sel.options) {
+    if (opt.value === '') continue;
+    const i = Number(opt.value);
+    const p = ports[i];
+    if (!p) continue;
+    const isConn = connected && p === port;
+    if (isConn) connIdx = i;
+    opt.textContent = portLabel(p, i) + (isConn ? ' connected' : ' not connected');
+  }
+  if (connIdx >= 0) sel.value = String(connIdx);   // 連線中固定顯示已連線的 port
+}
+
+function setConnectedUI(on) {
+  el('bConnect').textContent = on ? 'Disconnect' : 'Connect';   // original Connect/Disconnect
+  updatePortOptions();
+  equalizeButtonSizes();   // Connect <-> Disconnect changes button width
+}
+
+/* =============================================================================
+ * read (Get All) —— registers位址與解析偏移與原程式一致
+ * ========================================================================== */
+
+// 0x0F00 firmware version + Sha256 (原 fReadFwVer_0F00 + fReadCsID parse)
+// STM32H7 now sends: 16-byte FirmwareVersion + 64-char ASCII SHA256 string.
+// HTML just displays the string; legacy firmware (16-byte only) falls back to len8.
+async function readFwVer() {
+  try {
+    const rx = await request(CMD_READ_FWVER, LEN_FWVER);
+    if (rx[1] === 0x03 && rx[2] === 0x50) {
+      el('lFwVer').value = readAsciiPositive(rx, 3, 16);   // rx[3..19)
+      el('lSha256').value = readAscii(rx, 19, 64);         // rx[19..83), already hex text
+      return;
+    }
+  } catch (e) { log('0x0F00 len40: ' + (e && e.message ? e.message : e) + ' → fallback len8'); }
+  const rx = await request(CMD_READ_FWVER8, LEN_FWVER8);
+  const fw = readAsciiPositive(rx, 3, 16);         // STM32H7: 16-byte FirmwareVersion
+  el('lFwVer').value = fw;
+  el('lSha256').value = '(Not provided / N-A)';
+}
+
+// 0x0000 CsID + Language (User; 原 fReadCsID_0000 parse)
+async function readCsID() {
+  const rx = await request(CMD_READ_CSID, LEN_CSID);
+  if (rx[1] === 0x03 && rx[2] === 0x12) {
+    setVal('cCsID', readAscii(rx, 3, 16));
+    el('cLanguage').value = (rx[20] === 0) ? '0' : ((rx[20] === 1) ? '1' : '');   // invalid -> blank
+  }
+}
+
+// 0x0009 GridV (Admin)
+async function readGridV() {
+  const rx = await request(CMD_READ_GRIDV, LEN_GRIDV);
+  if (rx[1] === 0x03 && rx[2] === 0x02) el('cGridV').value = String(rx[4]);
+}
+
+// 0x000F Ground Monitor (Admin), 0x0010 MCU Self Test / 0x0011 Relay Welding (Root).
+// Each field is read separately so a denied field is greyed out on its own.
+async function readGroundMonitor() {
+  const rx = await request(CMD_READ_GROUND, LEN_INSTALL);
+  if (rx[1] === 0x03 && rx[2] === 0x02) el('kGroundMonitor').value = (rx[4] & 0x01) ? '1' : '0';
+}
+async function readMcuSelfTest() {
+  const rx = await request(CMD_READ_MCUTEST, LEN_INSTALL);
+  if (rx[1] === 0x03 && rx[2] === 0x02) el('kMcuSelfTest').value = (rx[4] & 0x01) ? '1' : '0';
+}
+async function readRelayWelding() {
+  const rx = await request(CMD_READ_RELAYWELD, LEN_INSTALL);
+  if (rx[1] === 0x03 && rx[2] === 0x02) el('kRelayWelding').value = (rx[4] & 0x01) ? '1' : '0';
+}
+
+// 0x001A PortNumber + URL (原 fReadMaxCurr_0039 parse, 但reads full length)
+async function readPortBlock() {
+  const rx = await request(CMD_READ_PORTNUM, LEN_PORTNUM);
+  if (rx[1] === 0x03 && rx[2] === 0x3E) {
+    const portNumber = (rx[3] * 256) + rx[4];
+    setVal('cPortNumber', String(portNumber));
+    setVal('cURL', readAscii(rx, 5, 60));
+  }
+}
+
+// 0x0039 MaxCurrent + Startup Mode (User)
+async function readMaxCurrMode() {
+  const rx = await request(CMD_READ_MAXCURR, LEN_MAXCURR);
+  if (rx[1] === 0x03 && rx[2] === 0x04) {
+    setVal('cMaxCurrent', String(rx[4]));                   // original comboBox7 = rx[4]
+    const mode = rx[6];                                     // original radioButton = rx[6]; 1 PnC/4 RFID/8 QR/18 RFID+QR
+    setVal('cConfigMode', String(mode));                    // select; if device returns unlisted, show original
+    if (!el('cConfigMode').value) el('cConfigMode').value = '0';   // 未知=0, 同original未選
+  }
+}
+
+// 0x003B TLS (Admin; original checkBox1)
+async function readTls() {
+  const rx = await request(CMD_READ_TLS, LEN_TLS);
+  if (rx[1] === 0x03 && rx[2] === 0x02) el('kTLS').value = (rx[4] === 0x01) ? '1' : ((rx[4] === 0x00) ? '0' : '');   // invalid -> blank
+}
+
+// 0x004C TimeZone + CpUniqueID (原 fReadTimeZone_004C_Response)
+async function readTimeZoneCpUnique() {
+  const rx = await request(CMD_READ_TIMEZONE, LEN_TIMEZONE);
+  if (rx[1] === 0x03 && rx[2] === 0x56) {
+    setVal('cTimeZone', readAscii(rx, 3, 8));               // original comboBox6 = rx[3..11)
+    setVal('cCpUniqueID', readAscii(rx, 11, 78));           // original comboBox3 = rx[11..89)
+  }
+}
+
+// Get All (original button6_Click): same resilient probe loop as Connect
+async function refreshAll() {
+  await readAllAndMark();
+}
+
+/* =============================================================================
+ * write (Set All) —— byte layout identical to original
+ * ========================================================================== */
+
+// Part1: 0x0000 write 0x0A words: CsID(16B) + Lang + GridV
+// (InstallSetting is no longer packed here; each field has its own register)
+function buildCsidFrame() {
+  const data = [0x00, 0x00, 0x00, 0x0A, 0x14];
+  data.push(...asciiBytes(getVal('cCsID'), 16));
+  let lang = parseInt(getVal('cLanguage'), 10);                            // blank/invalid -> 0
+  if (!Number.isInteger(lang)) lang = 0;
+  pushWord(data, lang);
+  pushWord(data, parseByte(getVal('cGridV'), 'GridV'));                    // Convert.ToByte(comboBox11)
+  return buildFrame(SLAVE_ID, 0x10, data);
+}
+
+// InstallSetting fields, each to its own register (same split as the read path):
+//   0x000F Ground Monitor (Admin), 0x0010 MCU Self Test / 0x0011 Relay Welding (Root)
+async function writeInstallSettings() {
+  let ok = true;
+  const fields = [
+    { addr: 0x000F, id: 'kGroundMonitor' },
+    { addr: 0x0010, id: 'kMcuSelfTest' },
+    { addr: 0x0011, id: 'kRelayWelding' },
+  ];
+
+  for (const f of fields) {
+    const e = el(f.id);
+    if (!e || e.disabled) continue;                                        // not permitted for this level
+    const tx = buildFrame(SLAVE_ID, 0x10,
+      [f.addr >> 8, f.addr & 0xFF, 0x00, 0x01, 0x02, 0x00, isOn(f.id) ? 0x01 : 0x00]);
+    try {
+      const ack = await request(tx, LEN_WRITEACK);
+      if (checkWriteAck(ack, f.addr, 0x0001)) log('Write ' + f.id + ' OK');
+      else { log('Write ' + f.id + ' Fail'); ok = false; }
+    } catch (err) {
+      log('Write ' + f.id + ' Fail: ' + (err && err.message ? err.message : err));
+      ok = false;
+    }
+  }
+  return ok;
+}
+
+// Part2: 0x001A write 0x5D words (186 bytes) (原 fWritePortNumber_001A)
+function buildPortBlockFrame() {
+  const data = [0x00, 0x1A, 0x00, 0x5D, 0xBA];
+  // word0 PortNumber
+  pushWord(data, parseWord(getVal('cPortNumber'), 'PortNumber'));          // Convert.ToUInt16(comboBox5)
+  // words1-30 URL 60 bytes
+  data.push(...asciiBytes(getVal('cURL'), 60));
+  // word31: 0x00 + MaxCurrent (original byte69=0, byte70=MaxCur)
+  data.push(0x00, parseByte(getVal('cMaxCurrent'), 'MaxCurrent'));         // Convert.ToByte(comboBox7)
+  // word32: 0x00 + ConfigMode (PnC=1 RFID=4 QR=8 RFID+QR=18)
+  let mode = parseInt(getVal('cConfigMode'), 10);
+  if (!Number.isInteger(mode)) mode = 0;
+  data.push(0x00, mode & 0xFF);
+  // word33: 0x00 + OCPP TLS Enable
+  data.push(0x00, isOn('kTLS') ? 0x01 : 0x00);                             // checkBox1
+  // words34-49 SerialNumber 32 bytes
+  data.push(...asciiBytes(getVal('cSerialNumber'), 32));                   // comboBox9
+  // words50-53 TimeZone 8 bytes
+  data.push(...asciiBytes(getVal('cTimeZone'), 8));                        // comboBox6
+  // words54-92 CpUniqueID 78 bytes
+  data.push(...asciiBytes(getVal('cCpUniqueID'), 78));                     // comboBox3
+  return buildFrame(SLAVE_ID, 0x10, data);
+}
+
+// Set All (original button7_Click: fWriteCsID_0000 → fWritePortNumber_001A)
+// returns true only when every write was acknowledged
+async function setAll() {
+  if (gPermLevel < PERM_ADMIN) { return await setAllUser(); }
+
+  // Part1: CsID + Language + GridV
+  const f1 = buildCsidFrame();
+  let ack = await request(f1, LEN_WRITEACK);
+  if (checkWriteAck(ack, 0x0000, 0x000A)) log('Write (Part1) OK');
+  else { log('Write (Part1) Fail'); return false; }
+  // InstallSetting: Ground Monitor (Admin), MCU Self Test / Relay Welding (Root)
+  const installOk = await writeInstallSettings();
+  // Part2
+  const f2 = buildPortBlockFrame();
+  ack = await request(f2, LEN_WRITEACK);
+  if (checkWriteAck(ack, 0x001A, 0x005D)) { log('Write (Part2) OK'); return installOk; }
+  log('Write (Part2) Fail');
+  return false;
+}
+
+// User: only Language / Max Current / Startup Mode, in dedicated small frames
+// (the big Set All blocks contain fields User may not write).
+async function setAllUser() {
+  let ok = true;
+  try {
+    const max = parseByte(getVal('cMaxCurrent'), 'MaxCurrent');
+    let mode = parseInt(getVal('cConfigMode'), 10);
+    if (!Number.isInteger(mode)) mode = 0;
+
+    let tx = buildFrame(SLAVE_ID, 0x10, [0x00, 0x39, 0x00, 0x02, 0x04, 0x00, max, 0x00, mode & 0xFF]);
+    let ack = await request(tx, LEN_WRITEACK);
+    if (checkWriteAck(ack, 0x0039, 0x0002)) log('Write Max Current / Startup Mode OK');
+    else { log('Write Max Current / Startup Mode Fail'); ok = false; }
+
+    let lang = parseInt(getVal('cLanguage'), 10);                         // blank/invalid -> 0
+    if (!Number.isInteger(lang)) lang = 0;
+    tx = buildFrame(SLAVE_ID, 0x10, [0x00, 0x08, 0x00, 0x01, 0x02, 0x00, lang]);
+    ack = await request(tx, LEN_WRITEACK);
+    if (checkWriteAck(ack, 0x0008, 0x0001)) log('Write Language OK');      // may reset to apply language
+    else { log('Write Language Fail'); ok = false; }
+  } catch (e) { log('Write Fail: ' + (e && e.message ? e.message : e)); ok = false; }
+  return ok;
+}
+
+// Save (original button8_Click fSave_0100: 0x0100 write 1 word=0)
+async function save() {
+  const tx = buildFrame(SLAVE_ID, 0x10, [0x01, 0x00, 0x00, 0x01, 0x02, 0x00, 0x00]);
+  try {
+    const ack = await request(tx, LEN_WRITEACK);
+    if (checkWriteAck(ack, 0x0100, 0x0001)) { log('Save Success'); return true; }  // original byte6==0x00&&byte7==0x35
+    log('Save Fail');
+  } catch (e) { log('Save Fail'); }
+  return false;
+}
+
+/* =============================================================================
+ * RTC display: show「HTML device(local browser)」current time; update every second (grayed read-only)
+ * ========================================================================== */
+function pad2(n) { return String(n).padStart(2, '0'); }
+function updateRtcDisplay() {
+  const e = el('cRtc'); if (!e) return;
+  const d = new Date();   // local time
+  e.value = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+            ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+
+/* =============================================================================
+ * RTC sync (original button2_Click fSyncRTC_0202: 0x0202 write 4 words; 送local當前hour間)
+ * ========================================================================== */
+async function syncRTC() {
+  const now = new Date();                                                  // original DateTime.Now (local time)
+  const data = [0x02, 0x02, 0x00, 0x04, 0x08];
+  pushWord(data, now.getFullYear());                                       // year BE
+  data.push(now.getMonth() + 1);                                           // month
+  data.push(now.getDate());                                                // day
+  data.push(now.getHours());                                               // hour
+  data.push(now.getMinutes());                                             // minute
+  data.push(now.getSeconds());                                             // second
+  data.push(0x00);
+  const tx = buildFrame(SLAVE_ID, 0x10, data);
+  try {
+    const ack = await request(tx, LEN_WRITEACK);
+    if (checkWriteAck(ack, 0x0202, 0x0004)) { log('Sync Success'); return true; }  // original byte6==0x61&&byte7==0xB2
+    log('Sync Fail');
+  } catch (e) { log('Sync Fail'); }
+  return false;
+}
+
+/* =============================================================================
+ * EventLog (原 0x0102 / 0x0103 write 1 word)
+ * ========================================================================== */
+async function eventLog(addr, word, okText, failText) {
+  const tx = buildFrame(SLAVE_ID, 0x10, [(addr >> 8) & 0xFF, addr & 0xFF, 0x00, 0x01, 0x02, (word >> 8) & 0xFF, word & 0xFF]);
+  try {
+    const ack = await request(tx, LEN_WRITEACK);
+    if (checkWriteAck(ack, addr, 0x0001)) { log(okText); return true; }    // original byte6==0xA1&&byte7==0xF5 etc
+    log(failText);
+  } catch (e) { log(failText); }
+  return false;
+}
+// Clear Eventlog 0x0102 word=1 (original button4_Click)
+function clearEventlog()  { return eventLog(0x0102, 0x0001, 'Clear Eventlog Success', 'Clear Eventlog Fail'); }
+// Upload Eventlog 0x0102 word=2 (original button3_Click)
+function uploadEventlog() { return eventLog(0x0102, 0x0002, 'Upload Eventlog Success', 'Upload Eventlog Fail'); }
+// Default EVSE 0x0102 word=0 (original button9_Click)
+function defaultEVSE()    { return eventLog(0x0102, 0x0000, 'DefaultEVSE Success', 'DefaultEVSE Fail'); }
+// Erase Flash 0x0103 word=0 (original button5_Click; fixedoriginalresponse旗標 bug)
+function eraseFlash()     { return eventLog(0x0103, 0x0000, 'Erase Flash Success', 'Erase Flash Fail'); }
+// Reset System 0x0101 word=0 (MCU resets ~1s after ack)
+function resetSystem()    { return eventLog(0x0101, 0x0000, 'Reset System Success', 'Reset System Fail'); }
+
+/* Advanced Options dropdown + Send:
+ *   ""        (blank, first default)
+ *   reset     Reset System            -> resetSystem()       (0x0101 w0)
+ *   datetime  Date Time Update        -> syncRTC()          (0x0202 w4)
+ *   upload    Event Log Upload        -> uploadEventlog()   (0x0102 w2)
+ *   clear     Event Log Clear         -> clearEventlog()    (0x0102 w1)
+ *   default   Restore Factory Default -> defaultEVSE()      (0x0102 w0)
+ *   erase     Clear Memory            -> eraseFlash()       (0x0103 w0)   */
+async function sendAdvanced() {
+  const v = getVal('cAdvanced');
+  if (!v) return;                          // blank -> nothing
+  let ok = false;
+  if (v === 'reset')            ok = await resetSystem();
+  else if (v === 'datetime')     ok = await syncRTC();
+  else if (v === 'upload')       ok = await uploadEventlog();
+  else if (v === 'clear')        ok = await clearEventlog();
+  else if (v === 'default')      ok = await defaultEVSE();
+  else if (v === 'erase')        ok = await eraseFlash();
+
+  if (ok) {                                // confirmed sent -> clear highlight
+    const e = el('cAdvanced');
+    if (e) e.classList.remove('dirty');
+  }
+}
+
+/* =============================================================================
+ * RFID (original 0x0210; button10-19)
+ * ========================================================================== */
+// Get (original button10_Click fGetAllRFID + fGetAllRFID_Response)
+// STM32H7 sends the display string (no '-'): 16-char card number, or
+// "Valid"/"Invalid" at User level (all 0x00 / all 0xFF = invalid).
+async function rfidGet() {
+  const rx = await request(CMD_READ_RFID, LEN_RFID);
+  el('tRFID1').value = readAscii(rx, 3, 16);
+  el('tRFID2').value = readAscii(rx, 19, 16);
+  el('tRFID3').value = readAscii(rx, 35, 16);
+  el('tRFID4').value = readAscii(rx, 51, 16);
+  log('Get ' + readAscii(rx, 67, 16));                                     // original textBox1 = "Get " + CardNum
+}
+// Save RFID 0x0210 word=0 is done automatically after Add / Del
+// Add n 0x0210 word=n, then Save, then re-read (display is refreshed)
+async function rfidAdd(n) {
+  await rfidWrite(n);
+  await rfidWrite(0x0000);   // save
+  await rfidGet();          // get data back
+}
+// Del n 0x0210 word=(n<<8)|n, then Save, then re-read (display is refreshed)
+async function rfidDel(n) {
+  await rfidWrite(((n << 8) | n) & 0xFFFF);
+  await rfidWrite(0x0000);   // save
+  await rfidGet();          // get data back
+}
+
+async function rfidWrite(word) {
+  const tx = buildFrame(SLAVE_ID, 0x10, [0x02, 0x10, 0x00, 0x01, 0x02, (word >> 8) & 0xFF, word & 0xFF]);
+  await sendRaw(tx);
+  await sleep(100);                                                        // original不讀response, 稍候再繼續
+  rxBuf.length = 0;
+}
+
+/* =============================================================================
+ * TimeZone list (original comboBox6 default items -12:00..+14:00)
+ * ========================================================================== */
+function fillTimeZones() {
+  const dl = el('tzList');
+  for (let h = -12; h <= 14; h++) {
+    const sign = h < 0 ? '-' : '+';
+    const opt = document.createElement('option');
+    opt.value = sign + String(Math.abs(h)).padStart(2, '0') + ':00';
+    dl.appendChild(opt);
+  }
+}
+
+/* =============================================================================
+ * event binding
+ * ========================================================================== */
+function bind(id, fn) { const e = el(id); if (e) e.addEventListener('click', () => fn()); }
+
+window.addEventListener('DOMContentLoaded', async () => {
+  fillTimeZones();
+  setConnectedUI(false);
+
+  if (!navigator.serial) {
+    log('Warning This browser does not support Web Serial API. Please use Chrome / Edge (Chromium).');
+  }
+
+  // original comboBox1_Click: 點擊刷新serial port清單
+  // clicking the COM PORT dropdown triggers `navigator.serial.requestPort()`;
+  // no separate Select button; `focus` refresh; Connect uses granted/chosen port.
+  el('cPort').addEventListener('mousedown', async (ev) => { ev.preventDefault(); await pickPort(); });
+  el('cPort').addEventListener('focus', () => { refreshPortList(); });
+  bind('bConnect', connect);                                   // original button1_Click (no password)
+
+  // PIN handled by Connect; Enter same as Connect
+  el('cPin').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); el('bConnect').click(); } });
+
+  bind('bGetAll', () => withBusy(refreshAll));                 // original button6_Click
+  bind('bSave',   () => withBusy(async () => {                 // Save = Set All first, then save
+    if (!await setAll()) return;
+    if (await save()) clearDirty();                            // saved -> clear markers
+  }));                       // original button8_Click
+
+// Advanced Options dropdown + Send (replaces individual eventlog buttons)
+bind('bSendAdvanced', () => withBusy(sendAdvanced));
+
+
+  bind('bRFIDGet',  () => withBusy(rfidGet));                  // original button10_Click
+  bind('bAdd1', () => withBusy(() => rfidAdd(1)));             // original button12_Click
+  bind('bAdd2', () => withBusy(() => rfidAdd(2)));             // original button13_Click
+  bind('bAdd3', () => withBusy(() => rfidAdd(3)));             // original button14_Click
+  bind('bAdd4', () => withBusy(() => rfidAdd(4)));             // original button15_Click
+  bind('bDel1', () => withBusy(() => rfidDel(1)));             // original button16_Click
+  bind('bDel2', () => withBusy(() => rfidDel(2)));             // original button17_Click
+  bind('bDel3', () => withBusy(() => rfidDel(3)));             // original button18_Click
+  bind('bDel4', () => withBusy(() => rfidDel(4)));             // original button19_Click
+
+  // Web Serial connection events
+  if (navigator.serial) {
+    navigator.serial.addEventListener('connect', () => refreshPortList());
+    navigator.serial.addEventListener('disconnect', async () => {
+      if (connected) await disconnect();
+      refreshPortList();
+    });
+  }
+
+  // 頁面關閉hour釋放serial port
+  window.addEventListener('beforeunload', () => { try { if (port) port.close(); } catch (e) {} });
+
+  await refreshPortList();
+
+  // before operationall fields below grayed; unlock after Connect reads all
+  gPermLevel = PERM_USER;
+  el('lPerm').textContent = permName(PERM_USER);
+  grayAll(true);
+  clearDirty();
+
+  // URL 參數帶入欄位 (參數名=欄位名, 如 ?PIN Code=12345678); 讀取後清空網址列參數
+  applyUrlParams();
+  equalizeButtonSizes();   // all buttons same width (basis = widest button)
+
+  // PIN Code: type=password 用 * 遮罩; 顯示輸入字數; 編輯計數
+  el('cPin').addEventListener('input', updatePinCount);
+  bindPinHold();
+  updatePinCount();
+
+  // Meter checkbox: show/hide the Meter panel (passive listen + decode)
+  const kMeter = el('kMeter');
+  if (kMeter) kMeter.addEventListener('change', () => { el('meterPanel').hidden = !kMeter.checked; });
+
+  // 使用者編輯 -> dirty 變色; 程式讀回不觸發 (setVal/.value= 不發 input/change)
+  for (const e of panelControls()) {
+    e.addEventListener('input', markDirty);
+    e.addEventListener('change', markDirty);
+  }
+
+  // RTC displaylocal即hourhour間, update every second
+  updateRtcDisplay();
+  setInterval(updateRtcDisplay, 1000);
+});
+</script>
+
+<footer class="corporate-footer">UNI MODBUS</footer>
+</div><!-- /.container -->
+</body>
+</html>
+
+
+
