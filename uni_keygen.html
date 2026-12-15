@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UNI KEYGEN — E-Faner Key Generator</title>
+    <title>UNI KEYGEN</title>
     <style>
         /* ==========================================================================
            E-Faner Tech Co., Ltd. (e-faner.com) Clean EV Charging Corporate Design
@@ -667,7 +667,8 @@
         }
 
         #wifiQrCanvas,
-        #portalQrCanvas {
+        #portalQrCanvas,
+        #modbusQrCanvas {
             display: block;
             width: 156px;
             height: 156px;
@@ -682,6 +683,16 @@
             right: 0;
             height: 3px;
             background: linear-gradient(90deg, var(--ev-sky), var(--ev-teal));
+        }
+
+        .output-card.card-modbus::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--ev-teal), var(--efaner-green));
         }
 
         .portal-layout {
@@ -879,7 +890,7 @@
             <div class="output-card card-simple">
                 <div class="output-header">
                     <div class="output-title-wrap">
-                        <span class="output-title">SIMPLE_PWD</span>
+                        <span class="output-title">Admin PIN</span>
                         <span class="pill-badge pill-green">8-Digit PIN</span>
                     </div>
                     <button type="button" id="btnCopySimple" class="btn">
@@ -898,7 +909,7 @@
             <div class="output-card card-default">
                 <div class="output-header">
                     <div class="output-title-wrap">
-                        <span class="output-title">DEFAULT_PWD</span>
+                        <span class="output-title">Root PIN</span>
                         <span class="pill-badge pill-sky">32-Char Hex</span>
                     </div>
                     <button type="button" id="btnCopyDefault" class="btn">
@@ -990,7 +1001,7 @@
             <div class="output-header">
                 <div class="output-title-wrap">
                     <span class="output-title">DEVICE WEB PORTAL &amp; QR CODE</span>
-                    <span id="portalModeBadge" class="pill-badge pill-sky">MFG Mode</span>
+                    <span id="portalModeBadge" class="pill-badge pill-sky">MFG(Root) Mode</span>
                 </div>
                 <div class="field-actions">
                     <button type="button" id="btnDownloadPortalQr" class="btn btn-soft-green">
@@ -1019,8 +1030,8 @@
                         </div>
                         <div class="enc-segmented" role="radiogroup" aria-label="Portal URL Mode">
                             <button type="button" class="enc-option portal-mode-option" data-portal-mode="USER" role="radio" aria-checked="false">USER</button>
-                            <button type="button" class="enc-option portal-mode-option" data-portal-mode="DIST" role="radio" aria-checked="false">DIST</button>
-                            <button type="button" class="enc-option portal-mode-option active" data-portal-mode="MFG" role="radio" aria-checked="true">MFG</button>
+                            <button type="button" class="enc-option portal-mode-option" data-portal-mode="DIST" role="radio" aria-checked="false">DIST(Admin)</button>
+                            <button type="button" class="enc-option portal-mode-option active" data-portal-mode="MFG" role="radio" aria-checked="true">MFG(Root)</button>
                         </div>
                     </div>
 
@@ -1047,6 +1058,71 @@
                         </div>
                         <div id="outputPortalUrl" class="wifi-value-box">http://192.168.1.1/?PIN CODE=********************************</div>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="output-card card-modbus" aria-label="UNI Modbus Web Page">
+            <div class="output-header">
+                <div class="output-title-wrap">
+                    <span class="output-title">UNI_MODBUS WEB PAGE &amp; QR CODE</span>
+                    <span id="modbusModeBadge" class="pill-badge pill-teal">MFG(Root) Mode</span>
+                </div>
+                <div class="field-actions">
+                    <button type="button" id="btnDownloadModbusQr" class="btn btn-soft-green">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Download URL QR PNG</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="wifi-layout">
+                <div class="wifi-fields">
+                    <div class="wifi-item">
+                        <div class="wifi-item-top">
+                            <span class="wifi-item-label">Page Mode</span>
+                        </div>
+                        <div class="enc-segmented" role="radiogroup" aria-label="UNI Modbus URL Mode">
+                            <button type="button" class="enc-option modbus-mode-option" data-modbus-mode="USER" role="radio" aria-checked="false">USER</button>
+                            <button type="button" class="enc-option modbus-mode-option" data-modbus-mode="DIST" role="radio" aria-checked="false">DIST(Admin)</button>
+                            <button type="button" class="enc-option modbus-mode-option active" data-modbus-mode="MFG" role="radio" aria-checked="true">MFG(Root)</button>
+                        </div>
+                    </div>
+
+                    <div class="wifi-item">
+                        <div class="wifi-item-top">
+                            <span class="wifi-item-label">UNI MODBUS URL</span>
+                            <div class="wifi-item-actions">
+                                <button type="button" id="btnCopyModbusUrl" class="btn btn-sm">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                    </svg>
+                                    <span>Copy URL</span>
+                                </button>
+                                <button type="button" id="btnOpenModbusUrl" class="btn btn-sm btn-soft-sky">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                        <polyline points="15 3 21 3 21 9"></polyline>
+                                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                                    </svg>
+                                    <span>Open URL</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="outputModbusUrl" class="wifi-value-box">http://192.168.1.1/uni_modbus.html?PIN CODE=********************************</div>
+                    </div>
+                </div>
+
+                <div class="qr-panel">
+                    <div class="qr-frame">
+                        <canvas id="modbusQrCanvas" width="260" height="260" aria-label="UNI Modbus URL QR Code"></canvas>
+                    </div>
+                    <span class="qr-caption">Scan to Open Webpage</span>
                 </div>
             </div>
         </section>
@@ -1706,6 +1782,17 @@
             return `WIFI:T:${qrAuthType};S:${escapeWifiQrField(ssid)};P:${escapeWifiQrField(password)};H:${hiddenFlag};;`;
         }
 
+        function getModeLabel(mode) {
+            switch (String(mode || '').toUpperCase()) {
+                case 'DIST':
+                    return 'DIST(Admin)';
+                case 'MFG':
+                    return 'MFG(Root)';
+                default:
+                    return 'USER';
+            }
+        }
+
         function buildPortalUrl(mode, simplePwd, defaultPwd) {
             const base = 'http://192.168.1.1/?PIN CODE=';
             switch (mode) {
@@ -1732,6 +1819,44 @@
             }
         }
 
+        function getModbusPageBaseUrl() {
+            const { protocol, href } = window.location;
+            if ((protocol === 'http:' || protocol === 'https:' || protocol === 'file:') && href) {
+                const clean = href.split('#')[0].split('?')[0];
+                const lastSlash = clean.lastIndexOf('/');
+                if (lastSlash >= 0) {
+                    return `${clean.slice(0, lastSlash + 1)}uni_modbus.html`;
+                }
+            }
+            return 'uni_modbus.html';
+        }
+
+        function buildModbusUrl(mode, simplePwd, defaultPwd) {
+            const base = `${getModbusPageBaseUrl()}?PIN CODE=`;
+            switch (mode) {
+                case 'DIST':
+                    return `${base}${simplePwd}`;
+                case 'USER':
+                    return base;
+                case 'MFG':
+                default:
+                    return `${base}${defaultPwd}`;
+            }
+        }
+
+        function buildMaskedModbusUrl(mode, simplePwd, defaultPwd) {
+            const base = `${getModbusPageBaseUrl()}?PIN CODE=`;
+            switch (mode) {
+                case 'DIST':
+                    return `${base}${'*'.repeat(String(simplePwd || '').length)}`;
+                case 'USER':
+                    return base;
+                case 'MFG':
+                default:
+                    return `${base}${'*'.repeat(String(defaultPwd || '').length)}`;
+            }
+        }
+
         /* ==========================================================================
            UI Controller
            ========================================================================== */
@@ -1742,6 +1867,8 @@
             let currentEncryption = 'WPA2';
             let currentPortalMode = 'MFG';
             let currentPortalUrl  = '';
+            let currentModbusMode = 'MFG';
+            let currentModbusUrl  = '';
 
             const inputAesKey           = document.getElementById('inputAesKey');
             const inputSerialNumber     = document.getElementById('inputSerialNumber');
@@ -1766,6 +1893,14 @@
             const btnCopyPortalUrl      = document.getElementById('btnCopyPortalUrl');
             const btnOpenPortalUrl      = document.getElementById('btnOpenPortalUrl');
             const btnDownloadPortalQr   = document.getElementById('btnDownloadPortalQr');
+
+            const modbusModeBadge       = document.getElementById('modbusModeBadge');
+            const modbusModeButtons     = document.querySelectorAll('.modbus-mode-option');
+            const outputModbusUrl       = document.getElementById('outputModbusUrl');
+            const modbusQrCanvas        = document.getElementById('modbusQrCanvas');
+            const btnCopyModbusUrl      = document.getElementById('btnCopyModbusUrl');
+            const btnOpenModbusUrl      = document.getElementById('btnOpenModbusUrl');
+            const btnDownloadModbusQr   = document.getElementById('btnDownloadModbusQr');
 
             const btnRevealUuid         = document.getElementById('btnRevealUuid');
             const iconEyeOpen           = document.getElementById('iconEyeOpen');
@@ -1853,7 +1988,20 @@
                     btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
                 });
                 if (portalModeBadge) {
-                    portalModeBadge.textContent = `${currentPortalMode} Mode`;
+                    portalModeBadge.textContent = `${getModeLabel(currentPortalMode)} Mode`;
+                }
+            }
+
+            function setModbusMode(mode) {
+                const upper = String(mode || '').toUpperCase();
+                currentModbusMode = (upper === 'USER' || upper === 'DIST') ? upper : 'MFG';
+                modbusModeButtons.forEach(btn => {
+                    const isSelected = btn.dataset.modbusMode === currentModbusMode;
+                    btn.classList.toggle('active', isSelected);
+                    btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+                });
+                if (modbusModeBadge) {
+                    modbusModeBadge.textContent = `${getModeLabel(currentModbusMode)} Mode`;
                 }
             }
 
@@ -1867,6 +2015,13 @@
             portalModeButtons.forEach(btn => {
                 btn.addEventListener('click', () => {
                     setPortalMode(btn.dataset.portalMode);
+                    updatePasswords();
+                });
+            });
+
+            modbusModeButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setModbusMode(btn.dataset.modbusMode);
                     updatePasswords();
                 });
             });
@@ -1959,6 +2114,15 @@
                 }
                 if (portalQrCanvas) {
                     QRCodeGen.renderToCanvas(portalQrCanvas, currentPortalUrl);
+                }
+
+                // Update UNI_MODBUS Web Page URL (masked display) and QR Code (full URL)
+                currentModbusUrl = buildModbusUrl(currentModbusMode, simplePwd, defaultPwd);
+                if (outputModbusUrl) {
+                    outputModbusUrl.textContent = buildMaskedModbusUrl(currentModbusMode, simplePwd, defaultPwd);
+                }
+                if (modbusQrCanvas) {
+                    QRCodeGen.renderToCanvas(modbusQrCanvas, currentModbusUrl);
                 }
             }
 
@@ -2083,11 +2247,11 @@
             });
 
             btnCopySimple.addEventListener('click', () => {
-                copyToClipboard(outputSimplePwd.textContent, 'SIMPLE_PWD');
+                copyToClipboard(outputSimplePwd.textContent, 'Admin PIN');
             });
 
             btnCopyDefault.addEventListener('click', () => {
-                copyToClipboard(outputDefaultPwd.textContent, 'DEFAULT_PWD');
+                copyToClipboard(outputDefaultPwd.textContent, 'Root PIN');
             });
 
             btnCopySsid.addEventListener('click', () => {
@@ -2158,9 +2322,36 @@
                 });
             }
 
+            if (btnCopyModbusUrl) {
+                btnCopyModbusUrl.addEventListener('click', () => {
+                    copyToClipboard(currentModbusUrl, 'UNI MODBUS URL');
+                });
+            }
+
+            if (btnOpenModbusUrl) {
+                btnOpenModbusUrl.addEventListener('click', () => {
+                    if (currentModbusUrl) {
+                        window.open(currentModbusUrl, '_blank', 'noopener,noreferrer');
+                    }
+                });
+            }
+
+            if (btnDownloadModbusQr) {
+                btnDownloadModbusQr.addEventListener('click', () => {
+                    const a = document.createElement('a');
+                    a.href = modbusQrCanvas.toDataURL('image/png');
+                    a.download = `URL_UNI_MODBUS_${currentModbusMode}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    showToast(`Downloaded ${currentModbusMode} UNI_MODBUS QR Code PNG`);
+                });
+            }
+
             setUuidVisibility(false);
             setEncryptionType('WPA2');
             setPortalMode('MFG');
+            setModbusMode('MFG');
             applyUrlParameters();
             updatePasswords();
         });

@@ -1,56 +1,36 @@
 ﻿<!DOCTYPE html>
 <!--
-================================================================================
-  Lite/Pure Setup Tool v1.0.0  —  HTML version (rewritten from original C# WinForms "InputBox")
-================================================================================
-  Features:
-    * Connect to serial port via browser Web Serial API (COM PORT), 9600 baud, 8N1, no flow control
-    * Communicate with Lite/Pure EVSE via Modbus RTU (slave=1, CRC16/0xA001) communication
-    * Read/set CsID, URL, PortNumber, TimeZone, MaxCurrent, ConfigMode, 
-      OCPP TLS, SerialNumber, Language, GridV, InstallSetting, CpUniqueID…
-    * Save, RTC sync, EventLog ops, RFID card mgmt
-    * Firmware version + Sha256 read
-
-  ★ this version「no password required to open」:
-      - no password needed to open page, no login popup
-      - no app-level password check (removed original hardcoded password + password field)
-      - no ROOT / admin two roles, all panels (Settings + RFID) always visible
-      - device-level login「changed to automatic」, does not require user password:
-        STM32H7 reference firmware Modbus_W_PassWordForGUI requires fPassWordForGUI=true to allow
-        registers; but it sends two keys unauthenticated to anyone reading 0x0200 , sothis versionafter connecting
-        automatically read 0x0200 get key → write 0x0200 complete login, user need not know password。
-        if firmware has removed this check, this step failing does not block。
-      - removed original app-level hardcoded password + manual PassKey flow
-
   Browser requirements:
-      - must use a browser supporting Web Serial API  (Chrome / Edge 89+, Chromium)
-      - must be in secure context (secure context) to open:
-          http://localhost or https:// both work; directly file:// when opened,
-          Chrome 通常也允許serial port, if it fails, use a local HTTP server, e.g.:
-              python -m http.server 8000   →  open http://localhost:8000
-      - serial portrequires user-gesture authorization (「Select COM PORT」or「Connect」button)
+      - A browser supporting the Web Serial API is required (Chrome / Edge 89+, Chromium).
+      - The page must be opened in a secure context:
+          http://localhost and https:// both work. When opened directly from file://,
+          Chrome usually still allows serial ports; if it fails, serve the file with a
+          local HTTP server, e.g.:
+              python -m http.server 8000   ->  open http://localhost:8000
+      - The serial port requires user-gesture authorization (the "Select COM PORT" or
+        "Connect" button).
 
-  Differences from original (fixed):
-      * original comboBox lists system COM ports + PnP device names; Web Serial cannot in-page
-        列舉未授權serial port, and cannot get "COM3" such names, 改列出已授權serial port +
-        USB VID/PID, + system picker。
-      * original "Erase Flash" has a bug (wrongly sets fDefaultEVSE_0102_Response, and never sets
-        fEraseFlash_0103_Response, response handler never runs); this version已fixed。
-      * originalreads URL only 27 bytes then discards, causing URL truncation; this versionreads full length。
-      * original uses fixed-length blocking read + interleaved scheduling prone to confusion; this versionimplemented
-        async buffer + CRC verification + timeout + stepwise await, protocol bytes unchanged。
-
-  original C# source kept in InputBox/ directory, this file does not modify original。
-================================================================================
+  Differences from the original (fixed):
+      * The original comboBox lists system COM ports + PnP device names; Web Serial cannot
+        enumerate unauthorized serial ports in-page and cannot get "COM3"-style names, so this
+        version lists authorized serial ports + USB VID/PID, plus the system picker.
+      * The original "Erase Flash" has a bug (it wrongly sets fDefaultEVSE_0102_Response and
+        never sets fEraseFlash_0103_Response, so the response handler never runs); this version
+        fixes it.
+      * The original reads the URL as only 27 bytes and then discards them, truncating the URL;
+        this version reads the full length.
+      * The original uses fixed-length blocking reads + interleaved scheduling that is prone to
+        confusion; this version implements an async buffer + CRC verification + timeout +
+        stepwise await, with the protocol bytes unchanged.
 -->
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UNI MODBUS</title>
 <style>
   /* ==========================================================================
-     UNI MODBUS — Clean Corporate Design (matches E-Faner style system)
+     Lite/Pure Setup Tool — Clean Corporate Design (matches E-Faner style system)
      ========================================================================== */
   :root {
     color-scheme: light;
@@ -116,7 +96,7 @@
     z-index: 40;
   }
 
-  /* 整體寬度縮減三分之一: max-width ~1100 -> ~733 (2/3); 手機 max-width:100% */
+  /* Overall width reduced by one third: max-width ~1100 -> ~733 (2/3); mobile max-width:100% */
   .container { max-width: 733px; margin: 0.5rem auto 0; display: flex; flex-direction: column; gap: 1.25rem; }
 
   /* header / brand */
@@ -124,7 +104,8 @@
     font-size: 1.45rem; font-weight: 800; letter-spacing: 0.04em;
     color: var(--text-primary); line-height: 1.2; margin: 0;
   }
-  .header { background-color: var(--bg-card); border: 1px solid var(--border-card); border-radius: 16px; padding: 1.1rem 1.4rem; box-shadow: var(--shadow-card); }
+  .header { background-color: var(--bg-card); border: 1px solid var(--border-card); border-radius: 16px; padding: 1.1rem 1.4rem; box-shadow: var(--shadow-card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
   .brand { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; }
   .brand-logo { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .brand-tag { font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.02em; }
@@ -147,8 +128,8 @@
   .note { font-size: 12px; color: var(--text-muted); }
   .panels { display: block; margin-bottom: 0; }
 
-  /* layout: name on left | input on right | button最右 */
-  /* only item name+輸入/dropdown -> two columns left-right; 有button -> .grid3 three columns name|input|button */
+  /* layout: name on the left | input on the right | button far right */
+  /* name + input/dropdown only -> two columns left-right; with a button -> .grid3 three columns name|input|button */
   .grid  { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 0.5rem 0.75rem; align-items: center; }
   .grid3 { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto; gap: 0.5rem 0.75rem; align-items: center; }
   .grid > label, .grid3 > label { white-space: nowrap; min-width: 0; font-weight: 600; color: var(--text-primary); max-width: 100%; }
@@ -173,7 +154,7 @@ input[type="text"]:focus, input[type="password"]:focus, select:focus {
   }
   input:disabled, input[type="password"]:disabled, select:disabled { background-color: var(--bg-subtle); color: var(--text-muted); opacity: .75; cursor: not-allowed; }
 
-/* 使用者已更動的欄位 -> 變色提醒 (dirty); 程式從裝置讀回不算, 不觸發 input/change */
+/* Fields modified by the user -> highlight (dirty); values read back from the device do not count and do not fire input/change */
 input.dirty, input[type="password"].dirty, select.dirty {
   background-color: var(--status-warn-bg, #fffbeb);
   border-color: #f59e0b;
@@ -215,7 +196,7 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
   }
 
   /* RFID at bottom: 3 column aligned */
-  /* RFID: input box | Add(N) | Del(N); Add 在input box後面 */
+  /* RFID: input box | Add(N) | Del(N); Add follows the input box */
   #rfidRows { margin-top: 10px; display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) auto auto; gap: 6px 8px; align-items: center; }
   /* Card Number 1~4 label: same format as settings item names (.grid > label) */
   #rfidRows label { white-space: nowrap; min-width: 0; font-weight: 600; color: var(--text-primary); max-width: 100%; }
@@ -226,13 +207,12 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
     color: var(--text-secondary); background-color: var(--bg-subtle);
     border: 1px solid var(--border-card); border-radius: 8px; padding: 0.28rem 0.55rem; white-space: nowrap;
   }
-  /* connection bar: name left, input on right, button最右 */
+  /* connection bar: name left, input on the right, button far right */
   .barrow { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) auto; gap: 0.5rem 0.75rem; align-items: center; width: 100%; }
   .barrow label { white-space: nowrap; }
   .barrow select, .barrow input { width: 100%; min-width: 0; max-width: 100%; }
-  /* PIN row: label | input | count + permission | Show, all on one line */
+  /* PIN row: label | input (fills the available width) | count + permission | Show, all on one line */
   #pinRow { grid-template-columns: minmax(120px, max-content) minmax(0, 1fr) auto auto; }
-  #cPin { max-width: 320px; }
 .bargroup { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-self: end; justify-content: flex-end; }
   
 
@@ -251,10 +231,16 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
   @media (max-width: 560px) {
     body { padding: 10px; font-size: 14px; }
     h1, .brand-title { font-size: 1.2rem; }
-    /* keep name left | input on right (two cols) or name left | input on right | button最右 (three columns); only reduce spacing */
+    /* keep name left | input right (two cols) or name left | input right | button far right (three columns); only reduce spacing */
     .grid, .grid3 { gap: 4px 6px; }
     .bar { gap: 6px; }
     .bar label { width: 100%; }
+    /* PIN row: label | input | Show stay on one line; counter + permission wrap below */
+    #pinRow { grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto; }
+    #pinRow > label { grid-column: 1; grid-row: 1; width: auto; }
+    #cPin { grid-column: 2; grid-row: 1; }
+    #pinRow > button { grid-column: 3; grid-row: 1; }
+    #pinRow .bargroup { grid-column: 2 / -1; grid-row: 2; justify-self: end; }
     #rfidRows { grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto auto; }
     #rfidRows button { width: 100%; }
     .actions { gap: 6px; }
@@ -278,26 +264,43 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
     </div>
     <h1 class="brand-title">UNI MODBUS</h1>
   </div>
+  <div class="header-actions">
+    <button type="button" id="btnCopyShareUrl">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+      </svg>
+      <span>Copy Share Link</span>
+    </button>
+    <button type="button" id="btnDownloadHtml" class="primary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+      <span>Download HTML</span>
+    </button>
+  </div>
 </header>
 
 <!-- ================= connection bar (no password) ================= -->
 <div class="bar">
-  <!-- PIN permission: name left, input on right, button最右 (STM32H7 three levels; no input=USER read-only; open啟no password) -->
+  <!-- PIN permission: name left, input right, button far right (STM32H7 three levels; no input = USER read-only; opening requires no password) -->
   <div class="barrow" id="pinRow">
     <label for="cPin">PIN Code</label>
     <input type="password" id="cPin" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false">
     <span class="bargroup">
       <span id="pinCount" class="counter-badge">0 / 32</span>
-      <span id="lPerm" class="sub">User(USER)</span>
+      <span id="lPerm" class="sub">USER</span>
     </span>
     <button type="button" id="bPinShow" class="pin-toggle" title="Press and hold to show PIN">Show</button>
   </div>
-  <!-- COM PORT: name left, input on right, button最右 -->
+  <!-- COM PORT: name left, input right, button far right -->
   <div class="barrow">
     <label for="cPort">COM PORT</label>
     <select id="cPort" title="Authorized serial ports"></select>
     <span class="bargroup">
-      <label class="sub" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" id="kRawLog"> Raw log</label>
+      <label class="sub" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" id="kRawLog"> Raw</label>
       <label class="sub" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" id="kMeter"> Meter</label>
       <button id="bConnect" type="button" class="primary">Connect</button>
     </span>
@@ -486,7 +489,7 @@ function buildFrame(slave, func, data) {
 }
 
 /* =============================================================================
- * ASCII 工具 —— matches .NET Encoding.ASCII + original parsing rules
+ * ASCII helpers -- matches .NET Encoding.ASCII + original parsing rules
  * ========================================================================== */
 // string → ASCII bytes, pad 0x00, truncate extra; non-ASCII → 0x3F ('?'), same as .NET
 function asciiBytes(str, len) {
@@ -494,7 +497,7 @@ function asciiBytes(str, len) {
   const s = String(str == null ? '' : str);
   for (let i = 0; i < len; i++) {
     if (i >= s.length) break;
-    const code = s.charCodeAt(i);          // original對 UTF-16 code unit 處理; non-ASCII→'?'
+    const code = s.charCodeAt(i);          // original handles UTF-16 code units; non-ASCII -> '?'
     out[i] = code < 128 ? code : 0x3F;
   }
   return out;
@@ -530,7 +533,7 @@ function hexDump(bytes, off, len) {
 }
 function pushWord(arr, w) { arr.push((w >> 8) & 0xFF, w & 0xFF); }
 
-// original Convert.ToByte / Convert.ToUInt16 的equivalent validation
+// equivalent validation of the original Convert.ToByte / Convert.ToUInt16
 function parseByte(s, name) {
   const n = Number(String(s).trim());
   if (!Number.isInteger(n) || n < 0 || n > 255) throw new Error(name + ' must be an integer 0..255');
@@ -543,7 +546,7 @@ function parseWord(s, name) {
 }
 
 /* =============================================================================
- * communication參數 (identical to original)
+ * communication parameters (identical to original)
  * ========================================================================== */
 const SLAVE_ID = 0x01;
 const BAUD_RATE = 9600;   // RS485 port (UART4) on the STM32H7
@@ -581,7 +584,7 @@ const LEN_WRITEACK = 8;              // slave func addr(2) qty(2) CRC(2)
 const LEN_EXCEPTION = 5;             // slave func|0x80 exceptionCode CRC(2)
 
 /* =============================================================================
- * serial port層 (Web Serial API)
+ * serial port layer (Web Serial API)
  * ========================================================================== */
 let port = null;
 let reader = null;
@@ -589,9 +592,9 @@ let writer = null;
 let readLoopPromise = null;
 let rxBuf = [];         // receive byte buffer
 let waiters = [];       // condition waiter promise
-let busy = false;       // 對應original timer1.Enabled==false guard
+let busy = false;       // corresponds to the original timer1.Enabled==false guard
 let connected = false;
-let currentPortName = '';   // 目前連接的 port 名稱 (Web Serial 無法取得 COMn; 用 VID/PID 對應裝置名稱)
+let currentPortName = '';   // name of the currently connected port (Web Serial cannot expose COMn; map device names via VID/PID)
 
 function el(id) { return document.getElementById(id); }
 function getVal(id) { return el(id).value; }
@@ -612,6 +615,25 @@ function log(msg) {
   t.scrollTop = t.scrollHeight;
 }
 function logReplace(msg) { el('tLog').value = String(msg) + '\n'; }
+
+// Copy text to the clipboard (Clipboard API when available, execCommand fallback for file:// etc.)
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+    return navigator.clipboard.writeText(text);
+  }
+  return new Promise((resolve, reject) => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    ok ? resolve() : reject(new Error('copy not supported'));
+  });
+}
 
 // ---------- raw serial log (hex) ----------
 function rawLogOn() { const e = el('kRawLog'); return !!(e && e.checked); }
@@ -754,7 +776,7 @@ function waitFor(cond, timeoutMs) {
   });
 }
 
-// find in buffer「complete and CRC-correct」的response frame
+// find a complete, CRC-correct response frame in the buffer
 function findFrame(len, func) {
   const b = rxBuf;
   for (let i = 0; i + len <= b.length; i++) {
@@ -766,7 +788,7 @@ function findFrame(len, func) {
   return null;
 }
 
-// Modbus 例外response: slave func|0x80 exceptionCode CRC (len5)。MCU Modbus_Error_Management。
+// Modbus exception response: slave func|0x80 exceptionCode CRC (len5). MCU Modbus_Error_Management.
 const MODBUS_EXCEPTION_NAMES = { 0x01: 'Illegal Function', 0x02: 'Illegal Data Address', 0x03: 'Illegal Data Value', 0x04: 'Slave Device Failure' };
 function findException(func) {
   const b = rxBuf;
@@ -780,12 +802,12 @@ function findException(func) {
   return null;
 }
 
-// 送出requires並等待response (drain → write → await → CRC verify)
+// send a request and wait for the response (drain -> write -> await -> CRC verify)
 async function request(tx, respLen, func, timeoutMs) {
   if (!port || !writer) throw new Error('Not connected');
   if (func == null) func = tx[1];
   if (timeoutMs == null) timeoutMs = RESP_TIMEOUT_MS;
-  rxBuf.length = 0;                         // discard unread residue (同original ReadExisting 排空)
+  rxBuf.length = 0;                         // discard unread residue (drains like the original ReadExisting)
   if (rawLogOn()) log('[tx ' + timeStr() + '] ' + hexBytes(tx));
   await writer.write(Uint8Array.from(tx));
   const deadline = Date.now() + timeoutMs;
@@ -805,7 +827,7 @@ async function request(tx, respLen, func, timeoutMs) {
   }
 }
 
-// send only, no receive (original RFID Add/Del/Save 不讀response)
+// send only, no receive (the original RFID Add/Del/Save does not read the response)
 async function sendRaw(tx) {
   if (!port || !writer) throw new Error('Not connected');
   rxBuf.length = 0;
@@ -814,7 +836,7 @@ async function sendRaw(tx) {
 }
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-// ---------- writeresponse檢查 (function 0x10 echo) ----------
+// ---------- write response check (function 0x10 echo) ----------
 function checkWriteAck(frame, addr, qty) {
   if (frame[0] !== SLAVE_ID || frame[1] !== 0x10) return false;
   if (((frame[2] << 8) | frame[3]) !== addr) return false;
@@ -832,20 +854,20 @@ async function withBusy(fn) {
 }
 
 /* =============================================================================
- * PIN three levels權限 (STM32H7 rework) —— no mandatory user password, PIN optional
+ * PIN three permission levels (STM32H7 rework) -- no mandatory user password, PIN optional
  *
  *   PERM_USER  = 0  User(USER)     read-only, no PIN / wrong PIN
  *   PERM_ADMIN = 1  Admin(DIST)    PIN = SIMPLE_PWD
  *   PERM_ROOT  = 2  Root(MFG)      PIN = DEFAULT_PWD
  *
- * open啟/連線「no password」; no input PIN = USER; PIN → STM32H7 verify level。
- * MCU side (Modbus_03/10) 依 gPermission per-field read/write enforcement; frontend lock is UX only。
- * (STM32H7 still compatible with original GUI4PureLite 的 2-byte CRC16-of-SerialNumber key login。)
+ * Opening/connecting requires no password; no PIN entered = USER; a PIN is verified by the STM32H7.
+ * The MCU side (Modbus_03/10) enforces per-field read/write by gPermission; the frontend lock is UX only.
+ * (The STM32H7 is still compatible with the original GUI4PureLite 2-byte CRC16-of-SerialNumber key login.)
  * ========================================================================== */
 const PERM_USER = 0, PERM_ADMIN = 1, PERM_ROOT = 2;
 let gPermLevel = PERM_USER;
 
-// open機先取 STM32H7 SerialNumber (0x003C len16; always readable) and display
+// on open, first read the STM32H7 SerialNumber (0x003C len16; always readable) and display it
 const CMD_READ_SERIAL = buildFrame(SLAVE_ID, 0x03, [0x00, 0x3C, 0x00, 0x10]);
 const LEN_SERIAL      = 3 + 0x20 + 2;   // 37
 async function readSerialNumber() {
@@ -876,7 +898,7 @@ async function loginWithPin(pin) {
   const data = [0x02, 0x00, (qty >> 8) & 0xFF, qty & 0xFF, byteCount].concat(pinBytes);
   const tx = buildFrame(SLAVE_ID, 0x10, data);
   await request(tx, LEN_WRITEACK);                                  // write 0x0200 (always allowed)
-  gPermLevel = await readPermission();                              // STM32H7 依密碼權限response層級
+  gPermLevel = await readPermission();                              // STM32H7 responds with the level granted for the PIN
   log('PIN verified → ' + permName(gPermLevel));
   return gPermLevel;
 }
@@ -890,9 +912,9 @@ async function logoutPermission() {
   return gPermLevel;
 }
 
-function permName(level) { return level === PERM_ROOT ? 'Root(MFG)' : level === PERM_ADMIN ? 'Admin(DIST)' : 'User(USER)'; }
+function permName(level) { return level === PERM_ROOT ? 'ROOT' : level === PERM_ADMIN ? 'ADMIN' : 'USER'; }
 
-// 目前連接的 PORT 名稱。Web Serial 無法取得 Windows COMn; 用 VID/PID 對應裝置名稱
+// Name of the currently connected PORT. Web Serial cannot expose Windows COMn; map device names via VID/PID.
 function portNameFor(chosen) {
   if (!chosen) return '';
   const ports = window._grantedPorts || [];
@@ -902,8 +924,8 @@ function portNameFor(chosen) {
 }
 
 /* =============================================================================
- * login/after connecting「try read all items」; STM32H7 不予response的項目 => insufficient permission => input box反灰
- * (after read only add gray, not restore; write lock by applyPermissions, take stricter)
+ * After connecting, try to read all items; items the STM32H7 does not answer => insufficient permission => input box grayed out
+ * (after reading only add gray, do not restore; write lock by applyPermissions, take the stricter one)
  * ========================================================================== */
 const READ_PROBES = [
   { ids: ['lFwVer', 'lSha256'],                                          fn: readFwVer },
@@ -920,7 +942,7 @@ const READ_PROBES = [
   { ids: ['tRFID1', 'tRFID2', 'tRFID3', 'tRFID4'],                       fn: rfidGet },
 ];
 async function readAllAndMark() {
-  clearDirty();           // 重新從裝置讀回 -> 清掉 dirty; 之後使用者編輯才標記
+  clearDirty();           // re-read from device -> clear dirty; only user edits are marked afterwards
   const results = [];   // { id, ok }
   for (const p of READ_PROBES) {
     let ok = true;
@@ -936,13 +958,13 @@ function applyReadResults(results) {
   const state = {};   // OR semantics: any probe success = readable
   for (const r of results) { state[r.id] = (state[r.id] || false) || r.ok; }
   for (const id in state) {
-    if (!state[id]) { const e = el(id); if (e) e.disabled = true; }       // 不予response => grayed; not restored
+    if (!state[id]) { const e = el(id); if (e) e.disabled = true; }       // no response => grayed; not restored
   }
 }
 // apply permission + read result
 async function refreshAndApply(level) {
-  applyPermissions(level);            // write權限鎖
-  await readAllAndMark();             // read測試 + 反灰
+  applyPermissions(level);            // write permission lock
+  await readAllAndMark();             // read probes + gray out
 }
 // select/text 0/1 → boolean
 function isOn(id) { const e = el(id); if (!e) return false; const v = String(e.value); return v === '1' || v === 'ON' || v === 'Enable' || v === 'true'; }
@@ -970,11 +992,12 @@ function clearAllValues() {
 function clearDirty() { for (const e of panelControls()) e.classList.remove('dirty'); }
 
 /* =============================================================================
- * URL 參數帶入欄位; 參數名對應就是欄位的名稱
- *   例: ?PIN Code=12345678   ?CsID=ABC   ?SerialNumber=...
- * 讀取後清空網址列參數 (history.replaceState), 不留 PIN 等於 URL。
- * 參數名=欄位名(<label for>文字, 如 "PIN Code"/"CSID"/"Grid Voltage"/"Max Current"...); 也可用 element id。
- * 程式設值不觸發 dirty。
+ * URL parameters fill the fields; the parameter name matches the field name.
+ *   e.g. ?PIN Code=12345678   ?CsID=ABC   ?SerialNumber=...
+ * Parameters are cleared from the address bar after reading (history.replaceState),
+ * so the PIN is not left in the URL.
+ * Parameter name = field name (<label for> text, e.g. "PIN Code"/"CSID"/"Grid Voltage"/"Max Current"...);
+ * the element id also works. Programmatic values do not trigger dirty.
  * ========================================================================== */
 function normName(s) { return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toLowerCase(); }
 function fieldNameMap() {
@@ -1019,7 +1042,7 @@ function bindPinHold() {
 
 /* all buttons same size; basis = widest button */
 function equalizeButtonSizes() {
-  const buttons = Array.from(document.querySelectorAll('button'));
+  const buttons = Array.from(document.querySelectorAll('button')).filter(b => !b.closest('.header-actions'));
   let w = 0;
   for (const b of buttons) { b.style.width = ''; w = Math.max(w, b.offsetWidth); }
   if (!w) return;
@@ -1038,25 +1061,36 @@ function applyUrlParams() {
   log('[url-param] keys: ' + keys.map(k => k).join(', '));
   for (const k of keys) {
     const nk = normName(k);
-    const id = map[k] || map[nk] || (el(k) ? k : null);   // 參數名 = 欄位名; case/space-insensitive; 或直接 id
+    const id = map[k] || map[nk] || (el(k) ? k : null);   // parameter name = field name; case/space-insensitive; or a direct id
     if (!id) { log('[url-param] no field match: ' + k); continue; }
     const target = el(id);
     if (!target) { log('[url-param] no element: ' + id); continue; }
-    target.value = params.get(k);                          // 填入; 程式設值不觸發 input/change(dirty)
-    log('[url-param] set ' + k + ' -> ' + id);             // 不印值(避免 PIN 外洩)
+    target.value = params.get(k);                          // fill in; programmatic values do not fire input/change (dirty)
+    log('[url-param] set ' + k + ' -> ' + id);             // do not print the value (avoid leaking the PIN)
   }
-  // 清空網址列參數
+  // clear parameters from the address bar
   try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) {}
 }
 function markDirty(e) { const t = e.target || e; if (t) t.classList.add('dirty'); }
 
-// ---- 依權限鎖欄位/button (frontend UX; MCU also enforces) ----
+// Build a shareable link that reopens this page with the PIN Code pre-filled.
+// Only the PIN Code parameter is included (no other settings).
+function buildShareUrl() {
+  const pin = String(getVal('cPin') || '').trim();
+  const { protocol, href } = window.location;
+  const base = (protocol === 'http:' || protocol === 'https:' || protocol === 'file:')
+    ? href.split('#')[0].split('?')[0]
+    : 'uni_modbus.html';
+  return base + (pin ? '?PIN Code=' + encodeURIComponent(pin) : '');
+}
+
+// ---- lock fields/buttons by permission (frontend UX; the MCU also enforces) ----
 const WRITE_FIELDS = ['cCsID', 'cCpUniqueID', 'cURL', 'cPortNumber', 'cTimeZone', 'cMaxCurrent',
   'kTLS', 'kGroundMonitor', 'kMcuSelfTest', 'kRelayWelding', 'cSerialNumber', 'cLanguage', 'cGridV',
   'cConfigMode', 'cAdvanced'];
 const WRITE_BUTTONS = ['bSave', 'bSendAdvanced',
   'bAdd1', 'bAdd2', 'bAdd3', 'bAdd4', 'bDel1', 'bDel2', 'bDel3', 'bDel4'];
-// original app admin 不可改 (app level) + MCU restricted
+// not editable by app-level admin in the original (app level) + MCU restricted
 const ADMIN_BLOCKED_FIELDS = ['cSerialNumber'];
 // fields User may write (MCU enforces per register; see Modbus_WritePerm)
 const USER_WRITE_FIELDS = ['cLanguage', 'cMaxCurrent', 'cConfigMode'];
@@ -1111,7 +1145,7 @@ function applyPermissions(level) {
 }
 
 /* =============================================================================
- * serial port列舉 / 連線 / 斷線
+ * serial port enumeration / connect / disconnect
  * ========================================================================== */
 // known USB serial device names (VID:PID → name); Web Serial cannot expose Windows COM numbers
 const USB_DEVICE_NAMES = {
@@ -1243,7 +1277,7 @@ async function connect() {
   } else if (ports.length > 0) {
     chosen = ports[0];
   } else {
-    // 沒有已授權serial port → 以目前手勢open系統選擇器
+    // no authorized serial port -> open the system picker with the current user gesture
     try { chosen = await navigator.serial.requestPort(); }
     catch (e) { chosen = null; }
   }
@@ -1269,7 +1303,7 @@ async function connect() {
     }
     connected = true;
     rxBuf.length = 0;
-    currentPortName = portNameFor(chosen);         // 目前連接的 PORT 號/名稱
+    currentPortName = portNameFor(chosen);         // number/name of the currently connected PORT
     setConnectedUI(true);
   } catch (e) {
     // original catch → COM PORT ERROR
@@ -1290,17 +1324,17 @@ async function connect() {
     return;
   }
   logReplace('COM PORT connected');                // original message
-  // after selecting COM, press Connect to login+read。No PIN=User; 有輸入=送 STM32H7 verify權限。
-  // 無login/logoutbutton; Connect 取代。按下 Connect 直接read所有項目; 沒response的項目反灰。
+  // After selecting COM, press Connect to login + read. No PIN = User; with a PIN, send it to the STM32H7 for verification.
+  // No login/logout button; Connect replaces them. Connect reads all items directly; items without a response are grayed out.
   gPermLevel = PERM_USER;
   await withBusy(async () => {
     const pin = getVal('cPin').trim();
     if (pin) {
-      await loginWithPin(pin);                            // PIN → STM32H7 verify → 依密碼權限
-      if (gPermLevel === PERM_USER) { clearPin(); }       // PIN Code 無效 -> Connect 清空內容
-    } else { await logoutPermission(); log('No PIN entered → User(USER)'); }
+      await loginWithPin(pin);                            // PIN -> STM32H7 verify -> permission granted by PIN
+      if (gPermLevel === PERM_USER) { clearPin(); }       // invalid PIN Code -> Connect clears it
+    } else { await logoutPermission(); log('No PIN entered → ' + permName(PERM_USER)); }
     await refreshAndApply(gPermLevel);                    // applyPermissions + read-all + gray
-    // Connect: 有效 PIN 保留; 無效 PIN 清空
+    // Connect: keep a valid PIN; clear an invalid PIN
   });
 }
 
@@ -1371,7 +1405,7 @@ function disconnect() {
   log('Disconnected (COM port kept open; it will be reused on the next Connect)');
 }
 
-// 連線狀態直接顯示在 COM PORT 選單 (左側資訊框) 的選項文字內
+// Connection status is shown directly in the COM PORT dropdown option text
 function updatePortOptions() {
   const sel = el('cPort');
   const ports = window._grantedPorts || [];
@@ -1385,7 +1419,7 @@ function updatePortOptions() {
     if (isConn) connIdx = i;
     opt.textContent = portLabel(p, i) + (isConn ? ' connected' : ' not connected');
   }
-  if (connIdx >= 0) sel.value = String(connIdx);   // 連線中固定顯示已連線的 port
+  if (connIdx >= 0) sel.value = String(connIdx);   // keep showing the connected port while connected
 }
 
 function setConnectedUI(on) {
@@ -1395,10 +1429,10 @@ function setConnectedUI(on) {
 }
 
 /* =============================================================================
- * read (Get All) —— registers位址與解析偏移與原程式一致
+ * read (Get All) -- register addresses and parse offsets match the original program
  * ========================================================================== */
 
-// 0x0F00 firmware version + Sha256 (原 fReadFwVer_0F00 + fReadCsID parse)
+// 0x0F00 firmware version + Sha256 (original fReadFwVer_0F00 + fReadCsID parse)
 // STM32H7 now sends: 16-byte FirmwareVersion + 64-char ASCII SHA256 string.
 // HTML just displays the string; legacy firmware (16-byte only) falls back to len8.
 async function readFwVer() {
@@ -1416,7 +1450,7 @@ async function readFwVer() {
   el('lSha256').value = '(Not provided / N-A)';
 }
 
-// 0x0000 CsID + Language (User; 原 fReadCsID_0000 parse)
+// 0x0000 CsID + Language (User; original fReadCsID_0000 parse)
 async function readCsID() {
   const rx = await request(CMD_READ_CSID, LEN_CSID);
   if (rx[1] === 0x03 && rx[2] === 0x12) {
@@ -1446,7 +1480,7 @@ async function readRelayWelding() {
   if (rx[1] === 0x03 && rx[2] === 0x02) el('kRelayWelding').value = (rx[4] & 0x01) ? '1' : '0';
 }
 
-// 0x001A PortNumber + URL (原 fReadMaxCurr_0039 parse, 但reads full length)
+// 0x001A PortNumber + URL (original fReadMaxCurr_0039 parse, but reads the full length)
 async function readPortBlock() {
   const rx = await request(CMD_READ_PORTNUM, LEN_PORTNUM);
   if (rx[1] === 0x03 && rx[2] === 0x3E) {
@@ -1463,7 +1497,7 @@ async function readMaxCurrMode() {
     setVal('cMaxCurrent', String(rx[4]));                   // original comboBox7 = rx[4]
     const mode = rx[6];                                     // original radioButton = rx[6]; 1 PnC/4 RFID/8 QR/18 RFID+QR
     setVal('cConfigMode', String(mode));                    // select; if device returns unlisted, show original
-    if (!el('cConfigMode').value) el('cConfigMode').value = '0';   // 未知=0, 同original未選
+    if (!el('cConfigMode').value) el('cConfigMode').value = '0';   // unknown = 0, same as the original's unselected state
   }
 }
 
@@ -1473,7 +1507,7 @@ async function readTls() {
   if (rx[1] === 0x03 && rx[2] === 0x02) el('kTLS').value = (rx[4] === 0x01) ? '1' : ((rx[4] === 0x00) ? '0' : '');   // invalid -> blank
 }
 
-// 0x004C TimeZone + CpUniqueID (原 fReadTimeZone_004C_Response)
+// 0x004C TimeZone + CpUniqueID (original fReadTimeZone_004C_Response)
 async function readTimeZoneCpUnique() {
   const rx = await request(CMD_READ_TIMEZONE, LEN_TIMEZONE);
   if (rx[1] === 0x03 && rx[2] === 0x56) {
@@ -1530,7 +1564,7 @@ async function writeInstallSettings() {
   return ok;
 }
 
-// Part2: 0x001A write 0x5D words (186 bytes) (原 fWritePortNumber_001A)
+// Part2: 0x001A write 0x5D words (186 bytes) (original fWritePortNumber_001A)
 function buildPortBlockFrame() {
   const data = [0x00, 0x1A, 0x00, 0x5D, 0xBA];
   // word0 PortNumber
@@ -1610,7 +1644,7 @@ async function save() {
 }
 
 /* =============================================================================
- * RTC display: show「HTML device(local browser)」current time; update every second (grayed read-only)
+ * RTC display: show the current time of the HTML device (local browser); update every second (grayed read-only)
  * ========================================================================== */
 function pad2(n) { return String(n).padStart(2, '0'); }
 function updateRtcDisplay() {
@@ -1621,7 +1655,7 @@ function updateRtcDisplay() {
 }
 
 /* =============================================================================
- * RTC sync (original button2_Click fSyncRTC_0202: 0x0202 write 4 words; 送local當前hour間)
+ * RTC sync (original button2_Click fSyncRTC_0202: 0x0202 write 4 words; sends the local current time)
  * ========================================================================== */
 async function syncRTC() {
   const now = new Date();                                                  // original DateTime.Now (local time)
@@ -1643,7 +1677,7 @@ async function syncRTC() {
 }
 
 /* =============================================================================
- * EventLog (原 0x0102 / 0x0103 write 1 word)
+ * EventLog (original 0x0102 / 0x0103 write 1 word)
  * ========================================================================== */
 async function eventLog(addr, word, okText, failText) {
   const tx = buildFrame(SLAVE_ID, 0x10, [(addr >> 8) & 0xFF, addr & 0xFF, 0x00, 0x01, 0x02, (word >> 8) & 0xFF, word & 0xFF]);
@@ -1660,7 +1694,7 @@ function clearEventlog()  { return eventLog(0x0102, 0x0001, 'Clear Eventlog Succ
 function uploadEventlog() { return eventLog(0x0102, 0x0002, 'Upload Eventlog Success', 'Upload Eventlog Fail'); }
 // Default EVSE 0x0102 word=0 (original button9_Click)
 function defaultEVSE()    { return eventLog(0x0102, 0x0000, 'DefaultEVSE Success', 'DefaultEVSE Fail'); }
-// Erase Flash 0x0103 word=0 (original button5_Click; fixedoriginalresponse旗標 bug)
+// Erase Flash 0x0103 word=0 (original button5_Click; fixed the original response flag bug)
 function eraseFlash()     { return eventLog(0x0103, 0x0000, 'Erase Flash Success', 'Erase Flash Fail'); }
 // Reset System 0x0101 word=0 (MCU resets ~1s after ack)
 function resetSystem()    { return eventLog(0x0101, 0x0000, 'Reset System Success', 'Reset System Fail'); }
@@ -1721,7 +1755,7 @@ async function rfidDel(n) {
 async function rfidWrite(word) {
   const tx = buildFrame(SLAVE_ID, 0x10, [0x02, 0x10, 0x00, 0x01, 0x02, (word >> 8) & 0xFF, word & 0xFF]);
   await sendRaw(tx);
-  await sleep(100);                                                        // original不讀response, 稍候再繼續
+  await sleep(100);                                                        // original does not read the response; wait briefly before continuing
   rxBuf.length = 0;
 }
 
@@ -1751,12 +1785,31 @@ window.addEventListener('DOMContentLoaded', async () => {
     log('Warning This browser does not support Web Serial API. Please use Chrome / Edge (Chromium).');
   }
 
-  // original comboBox1_Click: 點擊刷新serial port清單
+  // original comboBox1_Click: clicking refreshes the serial port list
   // clicking the COM PORT dropdown triggers `navigator.serial.requestPort()`;
   // no separate Select button; `focus` refresh; Connect uses granted/chosen port.
   el('cPort').addEventListener('mousedown', async (ev) => { ev.preventDefault(); await pickPort(); });
   el('cPort').addEventListener('focus', () => { refreshPortList(); });
   bind('bConnect', connect);                                   // original button1_Click (no password)
+
+  bind('btnCopyShareUrl', async () => {                        // copy a link with the current settings
+    try { await copyText(buildShareUrl()); log('Copied Share Link'); }
+    catch (e) { log('Copy Share Link failed: ' + (e && e.message ? e.message : e)); }
+  });
+
+  bind('btnDownloadHtml', () => {                              // save the current page as a standalone HTML file
+    const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'uni_modbus.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    log('Downloaded uni_modbus.html');
+  });
 
   // PIN handled by Connect; Enter same as Connect
   el('cPin').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); el('bConnect').click(); } });
@@ -1790,7 +1843,7 @@ bind('bSendAdvanced', () => withBusy(sendAdvanced));
     });
   }
 
-  // 頁面關閉hour釋放serial port
+  // release the serial port when the page closes
   window.addEventListener('beforeunload', () => { try { if (port) port.close(); } catch (e) {} });
 
   await refreshPortList();
@@ -1801,11 +1854,11 @@ bind('bSendAdvanced', () => withBusy(sendAdvanced));
   grayAll(true);
   clearDirty();
 
-  // URL 參數帶入欄位 (參數名=欄位名, 如 ?PIN Code=12345678); 讀取後清空網址列參數
+  // URL parameters fill the fields (parameter name = field name, e.g. ?PIN Code=12345678); clear them after reading
   applyUrlParams();
   equalizeButtonSizes();   // all buttons same width (basis = widest button)
 
-  // PIN Code: type=password 用 * 遮罩; 顯示輸入字數; 編輯計數
+  // PIN Code: type=password masks with *; show the entered length; update the counter on edit
   el('cPin').addEventListener('input', updatePinCount);
   bindPinHold();
   updatePinCount();
@@ -1814,13 +1867,13 @@ bind('bSendAdvanced', () => withBusy(sendAdvanced));
   const kMeter = el('kMeter');
   if (kMeter) kMeter.addEventListener('change', () => { el('meterPanel').hidden = !kMeter.checked; });
 
-  // 使用者編輯 -> dirty 變色; 程式讀回不觸發 (setVal/.value= 不發 input/change)
+  // user edits -> dirty highlight; programmatic reads do not trigger it (setVal/.value= does not fire input/change)
   for (const e of panelControls()) {
     e.addEventListener('input', markDirty);
     e.addEventListener('change', markDirty);
   }
 
-  // RTC displaylocal即hourhour間, update every second
+  // RTC display shows local time; update every second
   updateRtcDisplay();
   setInterval(updateRtcDisplay, 1000);
 });
