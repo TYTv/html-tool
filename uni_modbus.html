@@ -324,6 +324,9 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
       <label for="lSha256">Firmware SHA256</label>
       <input type="text" id="lSha256" disabled autocomplete="off">
 
+      <label for="cDisplay">Display</label>
+      <input type="text" id="cDisplay" disabled autocomplete="off">
+
       <label for="cCsID">CSID</label>
       <input type="text" id="cCsID" maxlength="16" class="wide" autocomplete="off">
 
@@ -353,9 +356,13 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
       <select id="cConfigMode">
         <option value="0"></option>
         <option value="1">PnC</option>
+        <option value="3">Password (Mono LCD Unsupported)</option>
         <option value="4">RFID</option>
         <option value="8">QR</option>
         <option value="18">RFID+QR</option>
+        <option value="20">RFID+Password (Mono LCD Unsupported)</option>
+        <option value="34">QR+Password (Mono LCD Unsupported)</option>
+        <option value="48">RFID+QR+Password (Mono LCD Unsupported)</option>
       </select>
 
       <label for="kGroundMonitor">Ground Monitor</label>
@@ -561,6 +568,7 @@ const CMD_READ_INSTALL  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x0A, 0x00, 0x01]); 
 const CMD_READ_GROUND   = buildFrame(SLAVE_ID, 0x03, [0x00, 0x0F, 0x00, 0x01]); // 0x000F len1: Ground Monitor (Admin)
 const CMD_READ_MCUTEST  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x10, 0x00, 0x01]); // 0x0010 len1: MCU Self Test (Root)
 const CMD_READ_RELAYWELD= buildFrame(SLAVE_ID, 0x03, [0x00, 0x11, 0x00, 0x01]); // 0x0011 len1: Relay Welding (Root)
+const CMD_READ_DISPLAY  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x12, 0x00, 0x01]); // 0x0012 len1: Display (screen type, read-only)
 const CMD_READ_PORTNUM  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x1A, 0x00, 0x1F]); // 0x001A len31
 const CMD_READ_MAXCURR  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x39, 0x00, 0x02]); // 0x0039 len2: MaxCurrent + Startup Mode
 const CMD_READ_TLS      = buildFrame(SLAVE_ID, 0x03, [0x00, 0x3B, 0x00, 0x01]); // 0x003B len1: TLS
@@ -574,6 +582,7 @@ const LEN_FWVER8   = 3 + 0x10 + 2;   // 21
 const LEN_CSID     = 3 + 0x12 + 2;   // 23 (CsID 16 + Language 2)
 const LEN_GRIDV    = 3 + 0x02 + 2;   // 7
 const LEN_INSTALL  = 3 + 0x02 + 2;   // 7
+const LEN_DISPLAY  = 3 + 0x02 + 2;   // 7
 const LEN_PORTNUM  = 3 + 0x3E + 2;   // 67
 const LEN_MAXCURR  = 3 + 0x04 + 2;   // 9 (MaxCurrent 2 + Startup Mode 2)
 const LEN_TLS      = 3 + 0x02 + 2;   // 7
@@ -935,6 +944,7 @@ const READ_PROBES = [
   { ids: ['kGroundMonitor'],                                            fn: readGroundMonitor },
   { ids: ['kMcuSelfTest'],                                              fn: readMcuSelfTest },
   { ids: ['kRelayWelding'],                                             fn: readRelayWelding },
+  { ids: ['cDisplay'],                                                  fn: readDisplay },
   { ids: ['cPortNumber', 'cURL'],                                        fn: readPortBlock },
   { ids: ['cMaxCurrent', 'cConfigMode'],                                 fn: readMaxCurrMode },
   { ids: ['kTLS'],                                                       fn: readTls },
@@ -1097,7 +1107,7 @@ const USER_WRITE_FIELDS = ['cLanguage', 'cMaxCurrent', 'cConfigMode'];
 // fields whose write permission is stricter than the Admin default
 const FIELD_MIN_PERM = { kMcuSelfTest: PERM_ROOT, kRelayWelding: PERM_ROOT };
 // display-only fields (filled from the device, never typed)
-const READONLY_FIELDS = ['tRFID1', 'tRFID2', 'tRFID3', 'tRFID4'];
+const READONLY_FIELDS = ['tRFID1', 'tRFID2', 'tRFID3', 'tRFID4', 'cDisplay'];
 // Advanced Options per-option minimum permission: User may operate these and the
 // STM32H7 decides (Modbus exception if not allowed). default needs Admin, erase Root-only.
 const ADVANCED_PERM = { reset: PERM_USER, datetime: PERM_USER, upload: PERM_USER, clear: PERM_USER, default: PERM_ADMIN, erase: PERM_ROOT };
@@ -1478,6 +1488,16 @@ async function readMcuSelfTest() {
 async function readRelayWelding() {
   const rx = await request(CMD_READ_RELAYWELD, LEN_INSTALL);
   if (rx[1] === 0x03 && rx[2] === 0x02) el('kRelayWelding').value = (rx[4] & 0x01) ? '1' : '0';
+}
+
+// 0x0012 Display / screen type (read-only, no permission required)
+const DISPLAY_TYPE_NAMES = { 0: 'Unknown', 1: 'RGB Touch', 2: 'Mono LCD' };
+async function readDisplay() {
+  const rx = await request(CMD_READ_DISPLAY, LEN_DISPLAY);
+  if (rx[1] === 0x03 && rx[2] === 0x02) {
+    const type = rx[4];
+    el('cDisplay').value = DISPLAY_TYPE_NAMES[type] || ('Unknown (' + type + ')');
+  }
 }
 
 // 0x001A PortNumber + URL (original fReadMaxCurr_0039 parse, but reads the full length)
