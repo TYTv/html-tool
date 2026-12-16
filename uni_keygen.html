@@ -782,6 +782,14 @@
             </div>
 
             <div class="header-actions">
+                <button type="button" id="btnDownloadEnvConfig" class="btn btn-soft-green">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Download env_config.h</span>
+                </button>
                 <button type="button" id="btnCopyShareUrl" class="btn">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
@@ -1857,6 +1865,49 @@
             }
         }
 
+        // Content of env_config_example.h, with AES_KEY_STRING filled in from the current UUID.
+        const ENV_CONFIG_TEMPLATE = `#ifndef APPLICATION_USER_CORE_INC_ENV_CONFIG_EXAMPLE_H_
+#define APPLICATION_USER_CORE_INC_ENV_CONFIG_EXAMPLE_H_
+
+/**
+ * @file    env_config.template.h
+ * @brief   系統環境與 Wi-Fi 金鑰組態設定範例檔
+ * @note    請將此檔案複製並重新命名為 "env_config.h"，並根據實際需求修改下方配置。
+ *          注意：請勿將包含實際金鑰的 "env_config.h" 上傳至 Git 版本控制系統。
+ */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ========================================================================== */
+/*                          安全性與加密金鑰配置                               */
+/* ========================================================================== */
+
+/**
+ * @brief   [必填] 128-bit AES 金鑰字串 (必須為 32 字元的十六進位字串)
+ * @details 此值將透過 str_32hex_to_str_8dec 轉換為 8 位數十進位密碼，作為 SoftAP 的連線密碼。
+ *          範例格式: "00112233445566778899aabbccddeeff"
+ *          密碼工具: https://tytv.github.io/html-tool/uni_keygen.html?uuid=YOUR_UUID_URL&sn=YOUR_SN_URL
+ */
+#define AES_KEY_STRING    "YOUR_32_CHAR_HEX_KEY_HERE"
+
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* APPLICATION_USER_CORE_INC_ENV_CONFIG_EXAMPLE_H_ */
+`;
+
+        function buildEnvConfigHeader(uuid, sn) {
+            const u = String(uuid || '').trim();
+            const s = String(sn || '').trim();
+            return ENV_CONFIG_TEMPLATE
+                .replaceAll('YOUR_32_CHAR_HEX_KEY_HERE', u)
+                .replace('YOUR_UUID_URL', encodeURIComponent(u))
+                .replace('YOUR_SN_URL', encodeURIComponent(s));
+        }
+
         /* ==========================================================================
            UI Controller
            ========================================================================== */
@@ -1901,6 +1952,8 @@
             const btnCopyModbusUrl      = document.getElementById('btnCopyModbusUrl');
             const btnOpenModbusUrl      = document.getElementById('btnOpenModbusUrl');
             const btnDownloadModbusQr   = document.getElementById('btnDownloadModbusQr');
+
+            const btnDownloadEnvConfig = document.getElementById('btnDownloadEnvConfig');
 
             const btnRevealUuid         = document.getElementById('btnRevealUuid');
             const iconEyeOpen           = document.getElementById('iconEyeOpen');
@@ -2345,6 +2398,21 @@
                     a.click();
                     document.body.removeChild(a);
                     showToast(`Downloaded ${currentModbusMode} UNI_MODBUS QR Code PNG`);
+                });
+            }
+
+            if (btnDownloadEnvConfig) {
+                btnDownloadEnvConfig.addEventListener('click', () => {
+                    const blob = new Blob([buildEnvConfigHeader(inputAesKey.value.trim(), inputSerialNumber.value)], { type: 'text/x-chdr;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'env_config.h';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    showToast('Downloaded env_config.h');
                 });
             }
 
