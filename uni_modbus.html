@@ -354,7 +354,10 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
 
       <label for="cDisplay">Display</label>
       <input type="text" id="cDisplay" disabled autocomplete="off">
+    </div>
 
+    <hr>
+    <div class="grid">
       <label for="cCsID">CSID</label>
       <input type="text" id="cCsID" maxlength="16" class="wide" autocomplete="off">
 
@@ -376,7 +379,10 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
 
       <label for="cGridV">Grid Voltage</label>
       <input type="text" id="cGridV" maxlength="3" autocomplete="off">
+    </div>
 
+    <hr>
+    <div class="grid">
       <label for="cMaxCurrent">Max Current</label>
       <input type="text" id="cMaxCurrent" maxlength="3" autocomplete="off">
 
@@ -392,7 +398,10 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
         <option value="34">QR+Password (Mono LCD Unsupported)</option>
         <option value="48">RFID+QR+Password (Mono LCD Unsupported)</option>
       </select>
+    </div>
 
+    <hr>
+    <div class="grid">
       <label for="kGroundMonitor">Ground Monitor</label>
       <select id="kGroundMonitor"><option value=""></option><option value="0">Disable</option><option value="1">Enable</option></select>
 
@@ -998,6 +1007,7 @@ function clearAllValues() {
   }
   const t = el('tLog');
   if (t) t.value = '';                 // log may contain serial numbers / PIN results
+  applyStartupModeOptions();           // Display cleared -> restore the full Startup Mode list
 }
 function clearDirty() { for (const e of panelControls()) e.classList.remove('dirty'); }
 
@@ -1078,6 +1088,7 @@ function applyUrlParams() {
     target.value = params.get(k);                          // fill in; programmatic values do not fire input/change (dirty)
     log('[url-param] set ' + k + ' -> ' + id);             // do not print the value (avoid leaking the PIN)
   }
+  applyStartupModeOptions();                              // Display may have been set from the URL
   // clear parameters from the address bar
   try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) {}
 }
@@ -1497,7 +1508,38 @@ async function readDisplay() {
   if (rx[1] === 0x03 && rx[2] === 0x02) {
     const type = rx[4];
     el('cDisplay').value = DISPLAY_TYPE_NAMES[type] || ('Unknown (' + type + ')');
+    applyStartupModeOptions();                             // Mono LCD -> limited Startup Mode list
   }
+}
+
+// Startup Mode option list; Mono LCD supports only the blank option + PnC / RFID / QR / RFID+QR
+const STARTUP_MODE_OPTIONS = [
+  { value: '0',  label: '' },
+  { value: '1',  label: 'PnC' },
+  { value: '3',  label: 'Password (Mono LCD Unsupported)' },
+  { value: '4',  label: 'RFID' },
+  { value: '8',  label: 'QR' },
+  { value: '18', label: 'RFID+QR' },
+  { value: '20', label: 'RFID+Password (Mono LCD Unsupported)' },
+  { value: '34', label: 'QR+Password (Mono LCD Unsupported)' },
+  { value: '48', label: 'RFID+QR+Password (Mono LCD Unsupported)' }
+];
+const MONO_LCD_MODE_VALUES = ['0', '1', '4', '8', '18'];
+function applyStartupModeOptions() {
+  const sel = el('cConfigMode');
+  if (!sel) return;
+  const mono = el('cDisplay') && el('cDisplay').value === 'Mono LCD';
+  const prev = sel.value;
+  const opts = mono ? STARTUP_MODE_OPTIONS.filter(o => MONO_LCD_MODE_VALUES.indexOf(o.value) >= 0) : STARTUP_MODE_OPTIONS;
+  sel.textContent = '';
+  for (const o of opts) {
+    const opt = document.createElement('option');
+    opt.value = o.value;
+    opt.textContent = o.label;
+    sel.appendChild(opt);
+  }
+  if (opts.some(o => o.value === prev)) sel.value = prev;   // keep the current choice when it is still listed
+  else sel.selectedIndex = 0;
 }
 
 // 0x001A PortNumber + URL (original fReadMaxCurr_0039 parse, but reads the full length)
