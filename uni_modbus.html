@@ -154,6 +154,9 @@ input[type="text"]:focus, input[type="password"]:focus, select:focus {
   }
   input:disabled, input[type="password"]:disabled, select:disabled { background-color: var(--bg-subtle); color: var(--text-muted); opacity: .75; cursor: not-allowed; }
 
+  /* PIN field: CSS masking keeps it a normal text input, so its content can be selected and copied */
+  #cPin.masked { -webkit-text-security: disc; }
+
 /* Fields modified by the user -> highlight (dirty); values read back from the device do not count and do not fire input/change */
 input.dirty, input[type="password"].dirty, select.dirty {
   background-color: var(--status-warn-bg, #fffbeb);
@@ -390,13 +393,13 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
       <select id="cConfigMode">
         <option value="0"></option>
         <option value="1">PnC</option>
-        <option value="3">Password (Mono LCD Unsupported)</option>
+        <option value="3">Password</option>
         <option value="4">RFID</option>
         <option value="8">QR</option>
         <option value="18">RFID+QR</option>
-        <option value="20">RFID+Password (Mono LCD Unsupported)</option>
-        <option value="34">QR+Password (Mono LCD Unsupported)</option>
-        <option value="48">RFID+QR+Password (Mono LCD Unsupported)</option>
+        <option value="20">RFID+Password</option>
+        <option value="34">QR+Password</option>
+        <option value="48">RFID+QR+Password</option>
       </select>
     </div>
 
@@ -1039,10 +1042,22 @@ function updatePinCount() {
 }
 function clearPin() { const e = el('cPin'); if (e) { e.value = ''; } updatePinCount(); }
 
-// Press-and-hold to reveal the hidden PIN; release restores the mask
+// Press-and-hold to reveal the hidden PIN; release restores the mask.
+// On Chromium the field stays type=text with CSS masking (-webkit-text-security),
+// so the value can be selected and copied like normal text; other browsers
+// fall back to type=password (masked, but not copyable).
+const PIN_CSS_MASK = !!(window.CSS && CSS.supports && CSS.supports('-webkit-text-security', 'disc'));
+function initPinMask() {
+  const e = el('cPin');
+  if (!e || !PIN_CSS_MASK) return;
+  e.type = 'text';
+  e.classList.add('masked');
+}
 function setPinVisible(show) {
   const e = el('cPin');
-  if (e) e.type = show ? 'text' : 'password';
+  if (!e) return;
+  if (PIN_CSS_MASK) e.classList.toggle('masked', !show);
+  else e.type = show ? 'text' : 'password';
 }
 function bindPinHold() {
   const b = el('bPinShow');
@@ -1516,13 +1531,13 @@ async function readDisplay() {
 const STARTUP_MODE_OPTIONS = [
   { value: '0',  label: '' },
   { value: '1',  label: 'PnC' },
-  { value: '3',  label: 'Password (Mono LCD Unsupported)' },
+  { value: '3',  label: 'Password' },
   { value: '4',  label: 'RFID' },
   { value: '8',  label: 'QR' },
   { value: '18', label: 'RFID+QR' },
-  { value: '20', label: 'RFID+Password (Mono LCD Unsupported)' },
-  { value: '34', label: 'QR+Password (Mono LCD Unsupported)' },
-  { value: '48', label: 'RFID+QR+Password (Mono LCD Unsupported)' }
+  { value: '20', label: 'RFID+Password' },
+  { value: '34', label: 'QR+Password' },
+  { value: '48', label: 'RFID+QR+Password' }
 ];
 const MONO_LCD_MODE_VALUES = ['0', '1', '4', '8', '18'];
 function applyStartupModeOptions() {
@@ -1920,9 +1935,17 @@ bind('bSendAdvanced', () => withBusy(sendAdvanced));
   applyUrlParams();
   equalizeButtonSizes();   // all buttons same width (basis = widest button)
 
-  // PIN Code: type=password masks with *; show the entered length; update the counter on edit
+  // PIN Code: masked (CSS mask on Chromium so it stays copyable); show the entered length; update the counter on edit
+  initPinMask();
   el('cPin').addEventListener('input', updatePinCount);
   bindPinHold();
+  // Ctrl+C / right-click Copy from the PIN field without revealing it; no selection copies the whole PIN
+  el('cPin').addEventListener('copy', (ev) => {
+    const e = ev.target;
+    const s = e.selectionStart, t = e.selectionEnd;
+    const text = (s != null && t != null && t > s) ? e.value.slice(s, t) : e.value;
+    if (ev.clipboardData) { ev.clipboardData.setData('text/plain', text); ev.preventDefault(); }
+  });
   updatePinCount();
 
   // Meter checkbox: show/hide the Meter panel (passive listen + decode)
