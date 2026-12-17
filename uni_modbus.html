@@ -313,6 +313,34 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
   <fieldset class="settings" id="settingsPanel">
     <legend>Settings</legend>
 
+    <div class="grid3">
+      <label for="cAdvanced">Advanced Options</label>
+      <select id="cAdvanced">
+        <option value=""></option>
+        <option value="reset">Reset System</option>
+        <option value="datetime">Date Time Update</option>
+        <option value="upload">Event Log Upload</option>
+        <option value="clear">Event Log Clear</option>
+        <option value="default">Restore Factory Default</option>
+        <option value="erase">Clear Memory</option>
+      </select>
+      <button type="button" id="bSendAdvanced">Send</button>
+    </div>
+
+    <hr>
+    <div class="grid">
+      <label for="cRtc">Date Time</label>
+      <input type="text" id="cRtc" disabled autocomplete="off" title="Local current time (HTML device)">
+
+      <label for="cLanguage">Language</label>
+      <select id="cLanguage">
+        <option value=""></option>
+        <option value="0">English</option>
+        <option value="1">Traditional Chinese</option>
+      </select>
+    </div>
+
+    <hr>
     <div class="grid">
       <!-- SerialNumber in first field -->
       <label for="cSerialNumber">Serial Number</label>
@@ -373,34 +401,6 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
 
       <label for="kRelayWelding">Relay Welding</label>
       <select id="kRelayWelding"><option value=""></option><option value="0">Disable</option><option value="1">Enable</option></select>
-    </div>
-
-    <hr>
-    <div class="grid">
-      <label for="cLanguage">Language</label>
-      <select id="cLanguage">
-        <option value=""></option>
-        <option value="0">English</option>
-        <option value="1">Traditional Chinese</option>
-      </select>
-
-      <label for="cRtc">Date Time</label>
-      <input type="text" id="cRtc" disabled autocomplete="off" title="Local current time (HTML device)">
-    </div>
-
-    <hr>
-    <div class="grid3">
-      <label for="cAdvanced">Advanced Options</label>
-      <select id="cAdvanced">
-        <option value=""></option>
-        <option value="reset">Reset System</option>
-        <option value="datetime">Date Time Update</option>
-        <option value="upload">Event Log Upload</option>
-        <option value="clear">Event Log Clear</option>
-        <option value="default">Restore Factory Default</option>
-        <option value="erase">Clear Memory</option>
-      </select>
-      <button type="button" id="bSendAdvanced">Send</button>
     </div>
 
     <hr>
