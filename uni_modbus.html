@@ -338,8 +338,8 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
       <label for="cLanguage">Language</label>
       <select id="cLanguage">
         <option value=""></option>
-        <option value="0">English</option>
-        <option value="1">Traditional Chinese</option>
+        <option value="0">EN US</option>
+        <option value="1">ZH TW</option>
       </select>
     </div>
 
@@ -413,6 +413,9 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
 
       <label for="kRelayWelding">Relay Welding</label>
       <select id="kRelayWelding"><option value=""></option><option value="0">Disable</option><option value="1">Enable</option></select>
+
+      <label for="kUvp">UVP</label>
+      <select id="kUvp"><option value=""></option><option value="0">Disable</option><option value="1">Enable</option></select>
     </div>
 
     <hr>
@@ -580,6 +583,7 @@ const CMD_READ_INSTALL  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x0A, 0x00, 0x01]); 
 const CMD_READ_GROUND   = buildFrame(SLAVE_ID, 0x03, [0x00, 0x0F, 0x00, 0x01]); // 0x000F len1: Ground Monitor (Admin)
 const CMD_READ_MCUTEST  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x10, 0x00, 0x01]); // 0x0010 len1: MCU Self Test (Root)
 const CMD_READ_RELAYWELD= buildFrame(SLAVE_ID, 0x03, [0x00, 0x11, 0x00, 0x01]); // 0x0011 len1: Relay Welding (Root)
+const CMD_READ_UVP       = buildFrame(SLAVE_ID, 0x03, [0x00, 0x13, 0x00, 0x01]); // 0x0013 len1: UVP (Root)
 const CMD_READ_DISPLAY  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x12, 0x00, 0x01]); // 0x0012 len1: Display (screen type, read-only)
 const CMD_READ_PORTNUM  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x1A, 0x00, 0x1F]); // 0x001A len31
 const CMD_READ_MAXCURR  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x39, 0x00, 0x02]); // 0x0039 len2: MaxCurrent + Startup Mode
@@ -956,6 +960,7 @@ const READ_PROBES = [
   { ids: ['kGroundMonitor'],                                            fn: readGroundMonitor },
   { ids: ['kMcuSelfTest'],                                              fn: readMcuSelfTest },
   { ids: ['kRelayWelding'],                                             fn: readRelayWelding },
+  { ids: ['kUvp'],                                                      fn: readUvp },
   { ids: ['cDisplay'],                                                  fn: readDisplay },
   { ids: ['cPortNumber', 'cURL'],                                        fn: readPortBlock },
   { ids: ['cMaxCurrent', 'cConfigMode'],                                 fn: readMaxCurrMode },
@@ -1122,7 +1127,7 @@ function buildShareUrl() {
 
 // ---- lock fields/buttons by permission (frontend UX; the MCU also enforces) ----
 const WRITE_FIELDS = ['cCsID', 'cCpUniqueID', 'cURL', 'cPortNumber', 'cTimeZone', 'cMaxCurrent',
-  'kTLS', 'kGroundMonitor', 'kMcuSelfTest', 'kRelayWelding', 'cSerialNumber', 'cLanguage', 'cGridV',
+  'kTLS', 'kGroundMonitor', 'kMcuSelfTest', 'kRelayWelding', 'kUvp', 'cSerialNumber', 'cLanguage', 'cGridV',
   'cConfigMode', 'cAdvanced'];
 const WRITE_BUTTONS = ['bSave', 'bSendAdvanced',
   'bAdd1', 'bAdd2', 'bAdd3', 'bAdd4', 'bDel1', 'bDel2', 'bDel3', 'bDel4'];
@@ -1131,7 +1136,7 @@ const ADMIN_BLOCKED_FIELDS = ['cSerialNumber'];
 // fields User may write (MCU enforces per register; see Modbus_WritePerm)
 const USER_WRITE_FIELDS = ['cLanguage', 'cMaxCurrent', 'cConfigMode'];
 // fields whose write permission is stricter than the Admin default
-const FIELD_MIN_PERM = { kMcuSelfTest: PERM_ROOT, kRelayWelding: PERM_ROOT };
+const FIELD_MIN_PERM = { kMcuSelfTest: PERM_ROOT, kRelayWelding: PERM_ROOT, kUvp: PERM_ROOT };
 // display-only fields (filled from the device, never typed)
 const READONLY_FIELDS = ['tRFID1', 'tRFID2', 'tRFID3', 'tRFID4', 'cDisplay'];
 // Advanced Options per-option minimum permission: User may operate these and the
@@ -1501,7 +1506,7 @@ async function readGridV() {
   if (rx[1] === 0x03 && rx[2] === 0x02) el('cGridV').value = String(rx[4]);
 }
 
-// 0x000F Ground Monitor (Admin), 0x0010 MCU Self Test / 0x0011 Relay Welding (Root).
+// 0x000F Ground Monitor (Admin), 0x0010 MCU Self Test / 0x0011 Relay Welding / 0x0013 UVP (Root).
 // Each field is read separately so a denied field is greyed out on its own.
 async function readGroundMonitor() {
   const rx = await request(CMD_READ_GROUND, LEN_INSTALL);
@@ -1514,6 +1519,10 @@ async function readMcuSelfTest() {
 async function readRelayWelding() {
   const rx = await request(CMD_READ_RELAYWELD, LEN_INSTALL);
   if (rx[1] === 0x03 && rx[2] === 0x02) el('kRelayWelding').value = (rx[4] & 0x01) ? '1' : '0';
+}
+async function readUvp() {
+  const rx = await request(CMD_READ_UVP, LEN_INSTALL);
+  if (rx[1] === 0x03 && rx[2] === 0x02) el('kUvp').value = (rx[4] & 0x01) ? '1' : '0';
 }
 
 // 0x0012 Display / screen type (read-only, no permission required)
@@ -1615,18 +1624,19 @@ function buildCsidFrame() {
 }
 
 // InstallSetting fields, each to its own register (same split as the read path):
-//   0x000F Ground Monitor (Admin), 0x0010 MCU Self Test / 0x0011 Relay Welding (Root)
+//   0x000F Ground Monitor (Admin), 0x0010 MCU Self Test / 0x0011 Relay Welding / 0x0013 UVP (Root)
 async function writeInstallSettings() {
   let ok = true;
   const fields = [
     { addr: 0x000F, id: 'kGroundMonitor' },
     { addr: 0x0010, id: 'kMcuSelfTest' },
     { addr: 0x0011, id: 'kRelayWelding' },
+    { addr: 0x0013, id: 'kUvp' },
   ];
 
   for (const f of fields) {
     const e = el(f.id);
-    if (!e || e.disabled) continue;                                        // not permitted for this level
+    if (!e || e.disabled || e.value === '') continue;                      // not permitted / not selected
     const tx = buildFrame(SLAVE_ID, 0x10,
       [f.addr >> 8, f.addr & 0xFF, 0x00, 0x01, 0x02, 0x00, isOn(f.id) ? 0x01 : 0x00]);
     try {
@@ -1670,13 +1680,14 @@ function buildPortBlockFrame() {
 async function setAll() {
   if (gPermLevel < PERM_ADMIN) { return await setAllUser(); }
 
+  // InstallSetting first: writing an invalid GridV (0) makes the M4 restore
+  // 220 V and force UVP on, so the UVP register must not be written afterwards.
+  const installOk = await writeInstallSettings();
   // Part1: CsID + Language + GridV
   const f1 = buildCsidFrame();
   let ack = await request(f1, LEN_WRITEACK);
   if (checkWriteAck(ack, 0x0000, 0x000A)) log('Write (Part1) OK');
   else { log('Write (Part1) Fail'); return false; }
-  // InstallSetting: Ground Monitor (Admin), MCU Self Test / Relay Welding (Root)
-  const installOk = await writeInstallSettings();
   // Part2
   const f2 = buildPortBlockFrame();
   ack = await request(f2, LEN_WRITEACK);
