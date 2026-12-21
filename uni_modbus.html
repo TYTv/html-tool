@@ -416,6 +416,9 @@ input.dirty:focus, input[type="password"].dirty:focus, select.dirty:focus { bord
 
       <label for="kUvp">UVP</label>
       <select id="kUvp"><option value=""></option><option value="0">Disable</option><option value="1">Enable</option></select>
+
+      <label for="kEventLogUpload">Event Log Auto Upload</label>
+      <select id="kEventLogUpload"><option value=""></option><option value="0">Disable</option><option value="1">Enable</option></select>
     </div>
 
     <hr>
@@ -584,6 +587,7 @@ const CMD_READ_GROUND   = buildFrame(SLAVE_ID, 0x03, [0x00, 0x0F, 0x00, 0x01]); 
 const CMD_READ_MCUTEST  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x10, 0x00, 0x01]); // 0x0010 len1: MCU Self Test (Root)
 const CMD_READ_RELAYWELD= buildFrame(SLAVE_ID, 0x03, [0x00, 0x11, 0x00, 0x01]); // 0x0011 len1: Relay Welding (Root)
 const CMD_READ_UVP       = buildFrame(SLAVE_ID, 0x03, [0x00, 0x13, 0x00, 0x01]); // 0x0013 len1: UVP (Root)
+const CMD_READ_EVENTUPLOAD = buildFrame(SLAVE_ID, 0x03, [0x00, 0x14, 0x00, 0x01]); // 0x0014 len1: Event log upload on charge stop (Admin)
 const CMD_READ_DISPLAY  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x12, 0x00, 0x01]); // 0x0012 len1: Display (screen type, read-only)
 const CMD_READ_PORTNUM  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x1A, 0x00, 0x1F]); // 0x001A len31
 const CMD_READ_MAXCURR  = buildFrame(SLAVE_ID, 0x03, [0x00, 0x39, 0x00, 0x02]); // 0x0039 len2: MaxCurrent + Startup Mode
@@ -961,6 +965,7 @@ const READ_PROBES = [
   { ids: ['kMcuSelfTest'],                                              fn: readMcuSelfTest },
   { ids: ['kRelayWelding'],                                             fn: readRelayWelding },
   { ids: ['kUvp'],                                                      fn: readUvp },
+  { ids: ['kEventLogUpload'],                                           fn: readEventLogUpload },
   { ids: ['cDisplay'],                                                  fn: readDisplay },
   { ids: ['cPortNumber', 'cURL'],                                        fn: readPortBlock },
   { ids: ['cMaxCurrent', 'cConfigMode'],                                 fn: readMaxCurrMode },
@@ -1127,7 +1132,7 @@ function buildShareUrl() {
 
 // ---- lock fields/buttons by permission (frontend UX; the MCU also enforces) ----
 const WRITE_FIELDS = ['cCsID', 'cCpUniqueID', 'cURL', 'cPortNumber', 'cTimeZone', 'cMaxCurrent',
-  'kTLS', 'kGroundMonitor', 'kMcuSelfTest', 'kRelayWelding', 'kUvp', 'cSerialNumber', 'cLanguage', 'cGridV',
+  'kTLS', 'kGroundMonitor', 'kMcuSelfTest', 'kRelayWelding', 'kUvp', 'kEventLogUpload', 'cSerialNumber', 'cLanguage', 'cGridV',
   'cConfigMode', 'cAdvanced'];
 const WRITE_BUTTONS = ['bSave', 'bSendAdvanced',
   'bAdd1', 'bAdd2', 'bAdd3', 'bAdd4', 'bDel1', 'bDel2', 'bDel3', 'bDel4'];
@@ -1136,7 +1141,7 @@ const ADMIN_BLOCKED_FIELDS = ['cSerialNumber'];
 // fields User may write (MCU enforces per register; see Modbus_WritePerm)
 const USER_WRITE_FIELDS = ['cLanguage', 'cMaxCurrent', 'cConfigMode'];
 // fields whose write permission is stricter than the Admin default
-const FIELD_MIN_PERM = { kMcuSelfTest: PERM_ROOT, kRelayWelding: PERM_ROOT, kUvp: PERM_ROOT };
+const FIELD_MIN_PERM = { kMcuSelfTest: PERM_ROOT, kRelayWelding: PERM_ROOT, kUvp: PERM_ROOT, kEventLogUpload: PERM_ADMIN };
 // display-only fields (filled from the device, never typed)
 const READONLY_FIELDS = ['tRFID1', 'tRFID2', 'tRFID3', 'tRFID4', 'cDisplay'];
 // Advanced Options per-option minimum permission: User may operate these and the
@@ -1524,6 +1529,11 @@ async function readUvp() {
   const rx = await request(CMD_READ_UVP, LEN_INSTALL);
   if (rx[1] === 0x03 && rx[2] === 0x02) el('kUvp').value = (rx[4] & 0x01) ? '1' : '0';
 }
+// 0x0014 Event Log Auto Upload on charge stop (Admin)
+async function readEventLogUpload() {
+  const rx = await request(CMD_READ_EVENTUPLOAD, LEN_INSTALL);
+  if (rx[1] === 0x03 && rx[2] === 0x02) el('kEventLogUpload').value = (rx[4] & 0x01) ? '1' : '0';
+}
 
 // 0x0012 Display / screen type (read-only, no permission required)
 const DISPLAY_TYPE_NAMES = { 0: 'Unknown', 1: 'RGB Touch', 2: 'Mono LCD' };
@@ -1624,7 +1634,8 @@ function buildCsidFrame() {
 }
 
 // InstallSetting fields, each to its own register (same split as the read path):
-//   0x000F Ground Monitor (Admin), 0x0010 MCU Self Test / 0x0011 Relay Welding / 0x0013 UVP (Root)
+//   0x000F Ground Monitor (Admin), 0x0010 MCU Self Test / 0x0011 Relay Welding / 0x0013 UVP (Root),
+//   0x0014 Event Log Upload on charge stop (Admin)
 async function writeInstallSettings() {
   let ok = true;
   const fields = [
@@ -1632,6 +1643,7 @@ async function writeInstallSettings() {
     { addr: 0x0010, id: 'kMcuSelfTest' },
     { addr: 0x0011, id: 'kRelayWelding' },
     { addr: 0x0013, id: 'kUvp' },
+    { addr: 0x0014, id: 'kEventLogUpload' },
   ];
 
   for (const f of fields) {
